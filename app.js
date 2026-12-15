@@ -126,15 +126,19 @@ let lastDone = null, myApps = null, adminApps = null, filter = "all", q = "";
 let schedT = "", teachersCache = [];
 const form = Object.assign({ classId: "adult", instrument: "", level: LEVELS[0], payType: "plan", planId: "p4", couponId: "c4", slots: [],
   studentName: "", guardianName: "", phone: "", complex: "", dong: "", note: "", trial: true, consent: false, gConsent: false,
-  offline: 0, regionId: "", venueId: "", teacherId: "" }, store.get("mcl.draft") || {});
-const tEdit = { id: null, admin: false, name: "", intro: "", bio: "", photo_url: "", email: "", zoom_url: "", instruments: [], regions: [], open: [], booked: [] };
+  offline: 0, regionId: "", venueId: "", teacherId: "", mode: "visit" }, store.get("mcl.draft") || {});
+form.offline = 0; form.mode = "visit";
+const tEdit = { id: null, admin: false, name: "", intro: "", bio: "", photo_url: "", email: "", zoom_url: "", instruments: [], regions: [], open: [], booked: [], bonus: [], bonus_minutes: 30 };
 let teacherOpts = null;
 const biweekly = () => form.payType === "plan" && plan(form.planId).monthly_count <= 2;
 const venueOf = (id) => (catalog?.venues || []).find((v) => v.id === id);
 const regionOf = (id) => (catalog?.regions || []).find((r) => r.id === id);
 const venueArg = () => (form.offline > 0 && form.venueId ? form.venueId : null);
 const needVenue = () => form.offline > 0 && !venueOf(form.venueId);
-const modeLabel = (n, vname) => (n > 0 ? `온라인 + 월 ${n}회 대면${vname ? " · " + vname : ""}` : "온라인 (Zoom)");
+const modeLabel = (n, vname, a) => a && a.lesson_mode === "visit" ? `방문 레슨${a.region_name ? " · " + a.region_name : ""}` : n > 0 ? `온라인 + 월 ${n}회 대면${vname ? " · " + vname : ""}` : "온라인 (Zoom)";
+const needVisit = () => !srv13 ? false : form.mode === "visit" && (!regionOf(form.regionId) || !form.complex.trim());
+const bonusText = (codes, min) => (codes || []).length ? (codes || []).map((c) => `${DAYS[Math.floor(c / 100)]} ${c % 100}:00`).join(", ") + ` (${min || 30}분)` : "";
+let srv13 = true;
 function fixMode() {
   if (form.payType !== "plan") form.offline = 0;
   if (biweekly() && form.offline > 1) form.offline = 1;
@@ -146,11 +150,12 @@ const plan = (id) => catalog.plans.find((p) => p.id === id) || catalog.plans[0];
 const cpn = (id) => catalog.coupons.find((c) => c.id === id) || catalog.coupons[0];
 function quote() {
   const c = cls(form.classId);
+  const ratio = form.mode === "online" ? Number(catalog.online_ratio) || 1 : 1;
   if (form.payType === "plan") {
-    const p = plan(form.planId), sur = form.offline * (Number(catalog.offline_surcharge) || 0), a = c.unit_price * p.monthly_count * (1 - p.discount) + sur;
-    return { a, per: a / p.monthly_count, title: `${p.name} · 월 ${p.monthly_count}회${form.offline ? ` (대면 ${form.offline}회 포함)` : ""}`, disc: +p.discount, lbl: "월 결제액", sur };
+    const p = plan(form.planId), sur = form.offline * (Number(catalog.offline_surcharge) || 0), a = c.unit_price * p.monthly_count * (1 - p.discount) * ratio + sur;
+    return { a, per: a / p.monthly_count, title: `${p.name} · 월 ${p.monthly_count}회`, disc: +p.discount, lbl: "월 결제액", sur };
   }
-  const k = cpn(form.couponId), a = c.unit_price * k.lesson_count * (1 - k.discount);
+  const k = cpn(form.couponId), a = c.unit_price * k.lesson_count * (1 - k.discount) * ratio;
   return { a, per: a / k.lesson_count, title: `${k.name} · 유효 ${k.valid_days}일`, disc: +k.discount, lbl: "쿠폰 결제액" };
 }
 
@@ -220,10 +225,11 @@ function grid(cellFn, id) {
 function vApply() {
   if (!catalog) { $("#app").innerHTML = `<p class="note">불러오는 중…</p>`; return; }
   if (!catalog.instruments.includes(form.instrument)) form.instrument = catalog.instruments[0];
+  srv13 = catalog.online_ratio != null;
   const c = cls(form.classId);
   $("#app").innerHTML = `
-  <section class="hero"><small>아파트너 입주민 전용</small><h1>집에서 Zoom으로 배우고, 한 달에 한두 번은 선생님을 직접 만나요</h1>
-   <p>등록된 강사들의 실제 빈 시간만 보입니다. 강사를 직접 고르거나, 시간만 고르면 그 시간에 비어 있는 강사 중 랭킹이 가장 높은 강사가 자동 배정됩니다. 다른 수강생과 겹치지 않게 즉시 예약됩니다.</p></section>
+  <section class="hero"><small>아파트너 입주민 전용</small><h1>음대 교수진이 우리 집으로 찾아갑니다</h1>
+   <p>예원·예고·해외 음대 출신 선생님의 1:1 방문 레슨입니다. 수강생은 매주 정해진 시간에 열리는 선생님의 <b>보너스 Zoom</b>에도 무료로 들어올 수 있어요. 선생님을 직접 고르거나, 시간만 고르면 자동 배정됩니다.</p></section>
   <form class="apply" id="f" novalidate>
   <div class="steps">
    <section class="step"><div class="sh"><span class="n">1</span><h2>반 선택</h2><small>회당 단가</small></div>
@@ -234,7 +240,7 @@ function vApply() {
    <section class="step"><div class="sh"><span class="n">3</span><h2>결제 방식</h2><small id="payFor">${esc(c.name)} 기준</small></div>
     <div class="seg"><label><input type="radio" name="payType" value="plan" ${form.payType === "plan" ? "checked" : ""}>월정액</label><label><input type="radio" name="payType" value="coupon" ${form.payType === "coupon" ? "checked" : ""}>쿠폰(회차권)</label></div>
     <div id="payOpts"></div></section>
-   <section class="step"><div class="sh"><span class="n">4</span><h2>수업 방식</h2><small id="modeHint"></small></div>
+   <section class="step"><div class="sh"><span class="n">4</span><h2>방문 지역</h2><small id="modeHint">선생님이 댁으로 방문합니다</small></div>
     <div id="modeBox"></div></section>
    <section class="step"><div class="sh"><span class="n">5</span><h2>강사 선택</h2><small>직접 고르거나 자동 배정</small></div>
     <div id="teacherBox"><p class="note">강사 목록을 불러오는 중…</p></div></section>
@@ -245,8 +251,7 @@ function vApply() {
     <div class="g2"><label class="field" id="x-studentName"><span>수강생 이름</span><input type="text" id="studentName" autocomplete="off" placeholder="예: 김하준" value="${esc(form.studentName)}"><span class="err" id="e-studentName"></span></label>
      <label class="field" id="x-guardianName" ${minor(form.classId) ? "" : "hidden"}><span>보호자 이름</span><input type="text" id="guardianName" autocomplete="off" placeholder="예: 김민정" value="${esc(form.guardianName)}"><span class="err" id="e-guardianName"></span></label></div>
     <div class="g2"><label class="field" id="x-phone"><span>연락처</span><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="${esc(form.phone)}"><span class="err" id="e-phone"></span></label>
-     <label class="field" id="x-complex"><span>단지명</span><input type="text" id="complex" placeholder="예: ○○아파트" value="${esc(form.complex)}"><span class="err" id="e-complex"></span></label>
-     <label class="field"><span>동</span><input type="text" id="dong" placeholder="예: 103동" value="${esc(form.dong)}"></label></div>
+     </div>
     <label class="field"><span>강사에게 전할 말 (선택)</span><textarea id="note" placeholder="예: 체르니 30 진도 중이에요.">${esc(form.note)}</textarea></label>
     <label class="check"><input type="checkbox" id="trial" ${form.trial ? "checked" : ""}><span><b>무료 체험레슨 1회</b>를 먼저 받을게요 (배정된 시간에 진행)</span></label>
     <div class="consent"><b>개인정보 수집·이용 안내</b><br>수집 항목: 수강생·보호자 이름, 연락처, 단지·동, 레슨 시간, 로그인 이메일 / 목적: 강사 배정 및 레슨 안내 / 보관: 수강 종료 후 1년 (운영 방침에 맞게 확정 필요)</div>
@@ -262,9 +267,17 @@ function vApply() {
   fixMode(); payOpts(); modeOpts(); summary(); bindApply(); loadTeachers();
 }
 function modeOpts() {
+  if (srv13) {
+    const R = catalog.regions || [];
+    $("#modeBox").innerHTML = `<div class="stack">${R.length ? `<div class="field"><span>권역</span><div class="chips">${R.map((r) => `<label class="chip"><input type="radio" name="regionId" value="${esc(r.id)}" ${form.regionId === r.id ? "checked" : ""}>${esc(r.name)}</label>`).join("")}</div></div>` : `<p class="note">아직 방문 가능한 권역이 없습니다. 운영팀에 문의해 주세요.</p>`}
+      <div class="g2"><label class="field" id="x-complex"><span>단지명</span><input type="text" id="complex" placeholder="예: ○○아파트" value="${esc(form.complex)}"><span class="err" id="e-complex"></span></label>
+       <label class="field"><span>동·호</span><input type="text" id="dong" placeholder="예: 103동 1201호" value="${esc(form.dong)}"></label></div>
+      <p class="note">같은 단지 수강생은 선생님이 연달아 방문할 수 있어 시간 선택이 넓어집니다.</p></div>`;
+    return;
+  }
   const sur = Number(catalog.offline_surcharge) || 0, R = catalog.regions || [];
   $("#modeHint").textContent = sur ? `대면 1회당 +${won(sur)}` : "";
-  if (form.payType !== "plan") { $("#modeBox").innerHTML = `<p class="note">쿠폰(회차권)은 온라인 레슨만 가능합니다. 대면 레슨을 원하면 월정액을 골라 주세요.</p>`; return; }
+  if (form.payType !== "plan") { $("#modeBox").innerHTML = `<p class="note">쿠폰(회차권)은 온라인 레슨만 가능합니다.</p><div class="g2" style="margin-top:14px"><label class="field" id="x-complex"><span>단지명</span><input type="text" id="complex" placeholder="예: ○○아파트" value="${esc(form.complex)}"><span class="err" id="e-complex"></span></label><label class="field"><span>동</span><input type="text" id="dong" value="${esc(form.dong)}"></label></div>`; return; }
   const o = (n, b, t) => `<label class="opt"><input type="radio" name="offline" value="${n}" ${form.offline === n ? "checked" : ""} ${n === 2 && biweekly() ? "disabled" : ""}><b>${b}</b><span>${t}</span>${n && sur ? `<em class="num">+${won(sur * n)}/월</em>` : ""}</label>`;
   let h = `<div class="opts">${o(0, "온라인만", "매 레슨 Zoom")}${o(1, "월 1회 대면", "매월 첫째 주 레슨은 직접 만나서")}${o(2, "월 2회 대면", biweekly() ? "격주반은 월 1회까지" : "첫째·셋째 주 레슨은 직접 만나서")}</div>`;
   if (form.offline > 0) {
@@ -275,12 +288,24 @@ function modeOpts() {
        <div class="field" id="x-venue"><span>대면 레슨 장소</span>${V.length ? `<div class="opts">${V.map((v) => `<label class="opt"><input type="radio" name="venueId" value="${esc(v.id)}" ${form.venueId === v.id ? "checked" : ""}><b>${esc(v.name)}</b><span>${esc(v.address)}</span></label>`).join("")}</div>` : `<p class="note">이 권역에는 아직 장소가 없습니다.</p>`}</div></div>`;
     }
   }
+  h += `<div class="g2" style="margin-top:14px"><label class="field" id="x-complex"><span>단지명</span><input type="text" id="complex" placeholder="예: ○○아파트" value="${esc(form.complex)}"><span class="err" id="e-complex"></span></label>
+    <label class="field"><span>동</span><input type="text" id="dong" placeholder="예: 103동" value="${esc(form.dong)}"></label></div>`;
   $("#modeBox").innerHTML = h;
 }
 let tReq = 0, legacy = false;
 const missingFn = (e) => /Could not find the function|function .* does not exist|HTTP_404/.test(String(e && e.code));
 async function loadTeachers() {
   const my = ++tReq, box = $("#teacherBox");
+  if (srv13 && !legacy) {
+    if (needVisit()) { teacherOpts = []; box.innerHTML = `<p class="note">권역과 단지명을 입력하면 방문 가능한 선생님이 표시됩니다.</p>`; form.slots = []; return loadSlots(); }
+    try {
+      const r = await rpc("api_teacher_options_v2", { p_instrument: form.instrument, p_pay_type: form.payType, p_plan_id: form.payType === "plan" ? form.planId : null, p_mode: form.mode, p_region: form.regionId || null, p_complex: form.complex.trim() || null });
+      if (my !== tReq || !$("#teacherBox")) return;
+      teacherOpts = r;
+      if (form.teacherId && !r.some((t) => t.id === form.teacherId)) { form.teacherId = ""; form.slots = []; }
+      drawTeachers(); return loadSlots();
+    } catch (e) { if (missingFn(e)) { srv13 = false; modeOpts(); } else { teacherOpts = []; box.innerHTML = `<div class="gempty"><b>강사 목록을 불러오지 못했습니다</b><span>${esc(msgOf(e))}</span></div>`; return; } }
+  }
   if (needVenue()) { teacherOpts = []; box.innerHTML = `<p class="note">대면 레슨 장소를 고르면 그 권역을 맡는 강사가 표시됩니다.</p>`; form.slots = []; return loadSlots(); }
   try {
     const r = await rpc("api_teacher_options", { p_instrument: form.instrument, p_pay_type: form.payType, p_plan_id: form.payType === "plan" ? form.planId : null, p_venue: venueArg() });
@@ -292,15 +317,15 @@ async function loadTeachers() {
     teacherOpts = [];
     if ($("#teacherBox")) $("#teacherBox").innerHTML = missingFn(e) ? `<p class="note">강사 직접 선택과 대면 레슨은 서버 업데이트(sql/10_hybrid.sql) 후 열립니다. 지금은 자동 배정으로 신청됩니다.</p>`
       : `<div class="gempty"><b>강사 목록을 불러오지 못했습니다</b><span>${esc(msgOf(e))}</span></div>`;
-    if (missingFn(e)) { legacy = true; form.offline = 0; form.teacherId = ""; if ($("#modeBox")) $("#modeBox").innerHTML = `<p class="note">지금은 온라인 레슨만 신청할 수 있습니다.</p>`; summary(); }
+    if (missingFn(e)) { legacy = true; form.offline = 0; form.teacherId = ""; modeOpts(); summary(); }
   }
   loadSlots();
 }
 function drawTeachers() {
   const T = teacherOpts || [];
   const card = (id, b, sub, extra = "") => `<label class="opt"><input type="radio" name="teacherId" value="${esc(id)}" ${form.teacherId === id ? "checked" : ""}><b>${b}</b><span>${sub}</span>${extra}</label>`;
-  $("#teacherBox").innerHTML = `<div class="opts">${card("", "자동 배정 (추천)", "고른 시간에 비어 있는 강사 중 랭킹 1위")}${T.map((t) => card(t.id, `${esc(t.name)} <span class="note">랭킹 ${t.rank}위 · ★${Number(t.rating).toFixed(1)}</span>`, esc(t.intro || (t.instruments || []).join(", ")), `<em class="num">빈 시간 ${t.free_slots}칸</em>`)).join("")}</div>
-   ${T.length ? "" : `<p class="note" style="margin-top:8px">${esc(form.instrument)} 강사 중 ${form.offline ? "이 권역에서 " : ""}지금 빈 시간이 있는 강사가 없습니다.</p>`}`;
+  $("#teacherBox").innerHTML = `<div class="opts">${card("", "자동 배정 (추천)", "고른 시간에 비어 있는 강사 중 랭킹 1위")}${T.map((t) => card(t.id, `${esc(t.name)} <span class="note">★${Number(t.rating).toFixed(1)}</span>`, esc(t.intro || (t.instruments || []).join(", ")) + (bonusText(t.bonus_codes) ? `<br><span class="note">보너스 Zoom ${esc(bonusText(t.bonus_codes, t.bonus_minutes))}</span>` : ""), `<em class="num">빈 시간 ${t.free_slots}칸</em>`)).join("")}</div>
+   ${T.length ? "" : `<p class="note" style="margin-top:8px">${esc(form.instrument)} 선생님 중 ${srv13 ? "이 권역에 방문 가능하고 " : ""}지금 빈 시간이 있는 분이 없습니다.</p>`}`;
 }
 function payOpts() {
   const c = cls(form.classId);
@@ -312,10 +337,12 @@ let slotReq = 0;
 async function loadSlots() {
   const my = ++slotReq;
   try {
+    if (needVisit()) { if ($("#slotGrid")) { $("#slotGrid").innerHTML = `<div class="gempty"><b>권역과 단지명을 먼저 입력해 주세요</b><span>방문 동선에 맞는 시간만 보여 드립니다.</span></div>`; slotInfo = { ...slotInfo, slots: [], best: null }; summary(); } return; }
     if (needVenue()) { if ($("#slotGrid")) { $("#slotGrid").innerHTML = `<div class="gempty"><b>대면 레슨 장소를 먼저 골라 주세요</b><span>장소에 따라 갈 수 있는 강사와 시간이 달라집니다.</span></div>`; slotInfo = { ...slotInfo, slots: [], best: null }; summary(); } return; }
     const base = { p_instrument: form.instrument, p_pay_type: form.payType, p_plan_id: form.payType === "plan" ? form.planId : null, p_selected: form.slots };
     let r;
-    try { r = legacy ? await rpc("api_available_slots", base) : await rpc("api_available_slots_v2", { ...base, p_venue: venueArg(), p_teacher: form.teacherId || null }); }
+    try { r = legacy ? await rpc("api_available_slots", base) : srv13 ? await rpc("api_slots_v3", { ...base, p_mode: form.mode, p_region: form.regionId || null, p_complex: form.complex.trim() || null, p_teacher: form.teacherId || null })
+      : await rpc("api_available_slots_v2", { ...base, p_venue: venueArg(), p_teacher: form.teacherId || null }); }
     catch (e) { if (!legacy && missingFn(e)) { legacy = true; r = await rpc("api_available_slots", base); } else throw e; }
     if (my !== slotReq || !$("#slotGrid")) return;
     slotInfo = r;
@@ -340,13 +367,14 @@ function summary() {
   const c = cls(form.classId), qq = quote(), s = slotInfo;
   const tSel = (teacherOpts || []).find((t) => t.id === form.teacherId), vSel = venueOf(form.venueId);
   $("#sumRows").innerHTML = [["반", `${c.name} · ${c.minutes}분`], ["악기", `${form.instrument} · ${form.level}`], ["결제", qq.title],
-    ["수업 방식", modeLabel(form.offline, vSel?.name)], ["강사", tSel ? `${tSel.name} (직접 선택)` : "자동 배정"],
+    ["수업 방식", srv13 ? `방문 레슨${regionOf(form.regionId) ? " · " + regionOf(form.regionId).name : ""}${form.complex.trim() ? " · " + form.complex.trim() : ""}` : modeLabel(form.offline, vSel?.name)],
+    ["강사", tSel ? `${tSel.name} (직접 선택)` : "자동 배정"], ...(srv13 ? [["보너스", tSel && bonusText(tSel.bonus_codes) ? `Zoom ${bonusText(tSel.bonus_codes, tSel.bonus_minutes)}` : "선생님 보너스 Zoom 무료 참여"]] : []),
     ["레슨 시간", form.slots.length ? form.slots.map(slotLabel).join(", ") + (s.weekly ? " (매주)" : " (격주)") : "미선택"]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("");
   const full = form.slots.length === s.n_slots && s.best;
   $("#assign").innerHTML = full ? `<div class="assign"><span class="note">${tSel ? "선택한 강사" : "자동 배정 예정 강사"}</span><b>${esc(s.best.name)}</b><span class="note">랭킹 ${esc(s.best.rank)}위</span></div>` : "";
   $("#sumL").textContent = qq.lbl; $("#sumA").textContent = won(qq.a);
   $("#sumS").textContent = `회당 ${won(qq.per)}${qq.disc ? ` · ${pct(qq.disc)} 할인` : ""}${qq.sur ? ` · 대면 추가 ${won(qq.sur)}` : ""}`;
-  $("#go").disabled = !full || needVenue();
+  $("#go").disabled = !full || needVenue() || needVisit();
 }
 function saveDraft() { const { consent, gConsent, ...rest } = form; store.set("mcl.draft", rest); }
 function bindApply() {
@@ -359,6 +387,8 @@ function bindApply() {
     else if (t.name === "payType") { form.payType = t.value; form.slots = []; fixMode(); payOpts(); modeOpts(); loadTeachers(); }
     else if (t.name === "planId") { form.planId = t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
     else if (t.name === "offline") { form.offline = +t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
+    else if (t.name === "regionId" && srv13) { form.regionId = t.value; form.slots = []; loadTeachers(); }
+    else if (t.id === "complex" && srv13) { form.slots = []; loadTeachers(); }
     else if (t.name === "regionId") { form.regionId = t.value; form.venueId = ""; const V = (catalog.venues || []).filter((v) => v.region_id === t.value); if (V.length === 1) form.venueId = V[0].id; form.slots = []; modeOpts(); loadTeachers(); }
     else if (t.name === "venueId") { form.venueId = t.value; form.slots = []; loadTeachers(); }
     else if (t.name === "teacherId") { form.teacherId = t.value; form.slots = []; loadSlots(); }
@@ -378,6 +408,7 @@ async function submit(e) {
   if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(form.phone.replace(/\s/g, ""))) er.phone = "010-1234-5678 형식으로 입력해 주세요.";
   if (!form.complex.trim()) er.complex = "단지명을 입력해 주세요.";
   if (!form.consent) er.consent = "개인정보 수집·이용에 동의해야 신청할 수 있습니다.";
+  if (needVisit()) { toast("방문 지역(권역)과 단지명을 입력해 주세요"); $("#modeBox")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   if (needVenue()) { toast(MSG.VENUE_REQUIRED); $("#modeBox")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   if (form.classId === "kid" && !form.gConsent) er.gConsent = "만 14세 미만은 법정대리인 동의가 필요합니다.";
   ["studentName", "guardianName", "phone", "complex", "consent", "gConsent"].forEach((k) => setE(k, er[k] || ""));
@@ -391,7 +422,8 @@ async function submit(e) {
       plan_id: form.payType === "plan" ? form.planId : null, coupon_id: form.payType === "coupon" ? form.couponId : null,
       slots: form.slots, trial: form.trial, student_name: form.studentName.trim(), guardian_name: form.guardianName.trim(),
       phone: form.phone.trim(), complex: form.complex.trim(), dong: form.dong.trim(), note: form.note, consent: form.consent, guardian_consent: form.gConsent,
-      offline_per_month: form.offline, venue_id: venueArg(), teacher_id: form.teacherId || null } });
+      offline_per_month: form.offline, venue_id: venueArg(), teacher_id: form.teacherId || null,
+      ...(srv13 ? { lesson_mode: form.mode, region_id: form.regionId || null } : {}) } });
     lastDone = { ...r, studentName: form.studentName.trim(), instrument: form.instrument, className: cls(form.classId).name, slots: form.slots.slice(), title: quote().title };
     Object.assign(form, { slots: [], studentName: "", guardianName: "", note: "", consent: false, gConsent: false }); saveDraft(); myApps = null;
     render(); scrollTo(0, 0);
@@ -408,8 +440,9 @@ function vDone() {
   <h2>${esc(a.studentName)} 님, ${esc(a.teacher_name)} 강사로 배정되었습니다</h2>
   <p>${esc(a.instrument)} · ${esc(a.className)} · ${a.slots.map(slotLabel).join(", ")} ${a.weekly ? "매주" : "격주"}</p>
   <p class="num"><b>${esc(a.title)} — ${won(a.amount)}</b></p>
+  ${a.lesson_mode === "visit" ? `<p>방문 레슨: 선생님이 <b>${esc(form.complex)} ${esc(form.dong)}</b>으로 찾아갑니다.${bonusText(a.bonus?.codes) ? ` 매주 <b>${esc(bonusText(a.bonus.codes, a.bonus.minutes))}</b>에는 선생님의 보너스 Zoom에 무료로 들어올 수 있어요.` : ""}</p>` : ""}
   ${a.offline_per_month ? `<p>대면 레슨: 매월 ${a.offline_per_month === 2 ? "첫째·셋째" : "첫째"} 주 레슨은 <b>${esc(a.venue?.name || "")}</b>에서 직접 만납니다. <span class="note">${esc(a.venue?.address || "")}</span></p>` : ""}
-  <p class="note">${a.status === "trial" ? "첫 레슨은 무료 체험레슨으로 진행됩니다. " : ""}온라인 레슨은 시작 10분 전부터 ‘내 레슨’에서 「레슨 입장」 버튼으로 Zoom에 들어갈 수 있습니다.</p>
+  <p class="note">${a.status === "trial" ? "첫 레슨은 무료 체험레슨으로 진행됩니다. " : ""}${a.lesson_mode === "visit" ? "보너스 Zoom은 시작 10분 전부터 ‘내 레슨’에서 입장 버튼이 열립니다." : "온라인 레슨은 시작 10분 전부터 ‘내 레슨’에서 「레슨 입장」 버튼으로 Zoom에 들어갈 수 있습니다."}</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn p" href="#my">내 레슨 보기</a><button class="btn g" id="again" type="button">다른 수강생 신청</button></div></section>`;
   $("#again").onclick = () => { lastDone = null; render(); };
 }
@@ -432,10 +465,19 @@ function nextLesson(codes, minutes) {
 const fmtNext = (d) => `${d.getMonth() + 1}/${d.getDate()}(${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]}) ${d.getHours()}:00`;
 /* 대면 회차: 월 1회 = 그 달 첫째 주(1~7일) 레슨, 월 2회 = 첫째·셋째 주(15~21일) 레슨 */
 const isOffline = (d, n) => { const x = d.getDate(); return (n >= 1 && x <= 7) || (n >= 2 && x >= 15 && x <= 21); };
+function bonusBox(a) {
+  if (a.status === "canceled" || !(a.bonus_codes || []).length) return "";
+  const n = nextLesson(a.bonus_codes, a.bonus_minutes || 30); if (!n) return "";
+  const when = `보너스 Zoom ${fmtNext(n.start)} (${a.bonus_minutes || 30}분)`;
+  if (!a.zoom_url) return `<p class="note">${esc(when)} · 선생님이 Zoom 링크를 등록하면 입장 버튼이 열립니다.</p>`;
+  return n.open ? `<div class="ch"><a class="btn p" href="${esc(a.zoom_url)}" target="_blank" rel="noopener">보너스 Zoom 입장</a><span class="note">${esc(when)} · 지금 입장할 수 있습니다</span></div>`
+    : `<div class="ch"><span class="pill t-ac">보너스</span><span class="note">${esc(when)} · 시작 10분 전부터 입장 버튼이 열립니다</span></div>`;
+}
 function enterBox(a) {
   if (a.status === "canceled") return "";
   const n = nextLesson(a.slot_codes, a.minutes);
   if (!n) return "";
+  if (a.lesson_mode === "visit") return `<div class="assign"><span class="note">다음 레슨 ${esc(fmtNext(n.start))} · 방문 레슨</span><b>${esc(`${a.complex || ""} ${a.dong || ""}`.trim() || "우리 집")}</b><span class="note">선생님이 방문합니다</span></div>${bonusBox(a)}`;
   if (a.offline_per_month && isOffline(n.start, a.offline_per_month)) {
     const map = `https://map.naver.com/p/search/${encodeURIComponent(a.venue_address && !/입력해 주세요/.test(a.venue_address) ? a.venue_address : a.venue_name || "")}`;
     return `<div class="assign" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span><span class="note">다음 레슨 ${esc(fmtNext(n.start))} · 대면 레슨</span><b>${esc(a.venue_name || "")}</b><span class="note">${esc(a.venue_address || "")}</span></span><a class="btn g sm" href="${esc(map)}" target="_blank" rel="noopener">길찾기</a></div>`;
@@ -449,7 +491,7 @@ let myTimer = null;
 function drawMy() {
   if (!$("#myList") || !myApps) return;
   $("#myList").innerHTML = myApps.length ? `<div class="list">${myApps.map((a) => { const st = STATUS[a.status] || STATUS.matched; return `<article class="card"><div class="ch"><h3>${esc(a.student_name)}</h3><span class="pill t-${st.t}">${st.l}</span><span class="m num">${fmtD(a.created_at)} 신청</span></div>
-    <dl class="facts">${[["반", `${a.class_name} · ${a.minutes}분`], ["악기", `${a.instrument} · ${a.level}`], ["결제", `${a.pay_name} · ${won(a.amount)}`], ["레슨 시간", `${a.slot_label || "해제됨"} (${a.weekly ? "매주" : "격주"})`], ["수업 방식", modeLabel(a.offline_per_month, a.venue_name)], ["담당 강사", (a.teacher_name || "미배정") + (a.chosen_teacher ? " (직접 선택)" : "")]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>
+    <dl class="facts">${[["반", `${a.class_name} · ${a.minutes}분`], ["악기", `${a.instrument} · ${a.level}`], ["결제", `${a.pay_name} · ${won(a.amount)}`], ["레슨 시간", `${a.slot_label || "해제됨"} (${a.weekly ? "매주" : "격주"})`], ["수업 방식", modeLabel(a.offline_per_month, a.venue_name, a)], ["담당 강사", (a.teacher_name || "미배정") + (a.chosen_teacher ? " (직접 선택)" : "")]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>
     ${enterBox(a)}
     ${a.status !== "canceled" ? `<div><button class="btn x sm" type="button" data-cancel="${esc(a.id)}">신청 취소</button></div>` : ""}</article>`; }).join("")}</div>`
     : `<div class="empty"><b>아직 신청 내역이 없습니다</b><span>레슨 시간을 고르고 신청하면 이곳에서 배정 강사와 진행 상황을 볼 수 있습니다.</span><a class="btn p" href="#apply">수강 신청하기</a></div>`;
@@ -461,7 +503,7 @@ function drawMy() {
 }
 async function vMy() {
   if (!session) return needLogin("my", "내 레슨을 보려면 로그인이 필요합니다");
-  $("#app").innerHTML = `<section class="hero"><small>진행 상황</small><h1>내 레슨</h1><p>온라인 레슨은 시작 10분 전부터 「레슨 입장」 버튼이 열리고, 대면 레슨 날에는 장소와 길찾기가 표시됩니다. 취소하면 예약한 시간이 바로 다른 수강생에게 열립니다.</p></section><div id="myList"><p class="note">불러오는 중…</p></div>`;
+  $("#app").innerHTML = `<section class="hero"><small>진행 상황</small><h1>내 레슨</h1><p>다음 방문 레슨 일정과 선생님의 보너스 Zoom 시간이 표시됩니다. 보너스 Zoom은 시작 10분 전부터 입장 버튼이 열립니다. 취소하면 예약한 시간이 바로 다른 수강생에게 열립니다.</p></section><div id="myList"><p class="note">불러오는 중…</p></div>`;
   try { myApps = await rpc("api_my_applications"); } catch (e) { $("#myList").innerHTML = `<div class="banner bad">${esc(msgOf(e))}</div>`; return; }
   if (cur() !== "my") return;
   drawMy();
@@ -469,7 +511,7 @@ async function vMy() {
   myTimer = setInterval(() => { if (cur() === "my") drawMy(); else clearInterval(myTimer); }, 60000);
 }
 /* ---------------- 강사 시간표 ---------------- */
-function loadTEdit(d, admin) { Object.assign(tEdit, { id: d ? d.id : null, admin, name: d?.name || "", intro: d?.intro || "", bio: d?.bio || "", photo_url: d?.photo_url || "", email: d?.email || "", zoom_url: d?.zoom_url || "", instruments: [...(d?.instruments || [])], regions: [...(d?.regions || [])], open: [...(d?.open || [])], booked: [...(d?.booked || [])] }); }
+function loadTEdit(d, admin) { Object.assign(tEdit, { id: d ? d.id : null, admin, name: d?.name || "", intro: d?.intro || "", bio: d?.bio || "", photo_url: d?.photo_url || "", email: d?.email || "", zoom_url: d?.zoom_url || "", instruments: [...(d?.instruments || [])], regions: [...(d?.regions || [])], open: [...(d?.open || [])], booked: [...(d?.booked || [])], bonus: [...(d?.bonus_codes || [])], bonus_minutes: d?.bonus_minutes || 30 }); }
 const bookedWeeks = (k) => tEdit.booked.filter((b) => b.code === k).map((b) => b.week);
 async function vTeacher() {
   if (!session) return needLogin("teacher", "강사 시간표를 등록하려면 로그인이 필요합니다");
@@ -487,7 +529,10 @@ function editorHTML() {
   return `<div class="two"><div class="panel">
    <label class="field" id="x-tname"><span>이름</span><input type="text" id="tname" value="${esc(tEdit.name)}" placeholder="강사 이름"><span class="err" id="e-tname"></span></label>
    <div class="field" id="x-tinst"><span>가르치는 악기</span><div class="chips">${inst.map((i) => `<label class="chip"><input type="checkbox" name="ti" value="${esc(i)}" ${tEdit.instruments.includes(i) ? "checked" : ""}>${esc(i)}</label>`).join("")}</div><span class="err" id="e-tinst"></span></div>
-   <div class="field"><span>대면 레슨 가능 권역</span>${(catalog?.regions || []).length ? `<div class="chips">${catalog.regions.map((r) => `<label class="chip"><input type="checkbox" name="tr" value="${esc(r.id)}" ${tEdit.regions.includes(r.id) ? "checked" : ""}>${esc(r.name)}</label>`).join("")}</div>` : `<p class="note">등록된 권역이 없습니다.</p>`}<span class="note">고른 권역의 대면 장소에서 월 1~2회 직접 레슨합니다. 고르지 않으면 온라인 수강생만 배정됩니다.</span></div>
+   <div class="field"><span>방문 가능 권역</span>${(catalog?.regions || []).length ? `<div class="chips">${catalog.regions.map((r) => `<label class="chip"><input type="checkbox" name="tr" value="${esc(r.id)}" ${tEdit.regions.includes(r.id) ? "checked" : ""}>${esc(r.name)}</label>`).join("")}</div>` : `<p class="note">등록된 권역이 없습니다.</p>`}<span class="note">고른 권역의 수강생 집으로 방문합니다. 같은 단지 수강생은 연달아 배정될 수 있습니다.</span></div>
+   <div class="field"><span>보너스 Zoom 시간 (매주, 최대 3개 · 수강생 무료)</span><div class="ch" id="bonusBox">${[0, 1, 2].map((i) => { const c = tEdit.bonus[i]; return `<select data-bd="${i}" aria-label="보너스 ${i + 1} 요일"><option value="">요일</option>${DAYS.map((d, k) => `<option value="${k}" ${c != null && Math.floor(c / 100) === k ? "selected" : ""}>${d}</option>`).join("")}</select><select data-bh="${i}" aria-label="보너스 ${i + 1} 시각"><option value="">시각</option>${Array.from({ length: 18 }, (_, k) => k + 6).map((h) => `<option value="${h}" ${c != null && c % 100 === h ? "selected" : ""}>${h}:00</option>`).join("")}</select>`; }).join('<span class="note">·</span>')}
+     <select id="bonusMin" aria-label="보너스 길이">${[20, 30, 45, 60].map((m) => `<option ${tEdit.bonus_minutes === m ? "selected" : ""} value="${m}">${m}분</option>`).join("")}</select></div>
+     <span class="note">예: 목 21:00 — 그 시간에 「내 Zoom 레슨 링크」로 수강생 누구나 들어와 질문하거나 연습을 점검받습니다.</span></div>
    <label class="field"><span>대표 경력 (| 로 구분, 앞의 3개가 강사 카드에 표시)</span><input type="text" id="tintro" value="${esc(tEdit.intro)}" placeholder="예: ○○음대 석사 | ○○대학교 출강 | ○○콩쿨 1위"></label>
    <div class="ch">${ava(tEdit.name || "?", false, tEdit.photo_url)}<label class="field" style="flex:1"><span>프로필 사진 주소 (선택)</span><input type="text" id="tphoto" value="${esc(tEdit.photo_url)}" placeholder="https://… (지금은 비워 두세요)"><span class="err" id="e-tphoto"></span></label></div>
    ${tEdit.admin ? `<label class="field"><span>강사 로그인 이메일 (선택)</span><input type="email" id="temail" value="${esc(tEdit.email)}" placeholder="강사가 로그인할 이메일"><span class="note">이 이메일로 강사가 처음 로그인하면 이 프로필이 강사 계정에 연결되어, 강사가 직접 이력·시간표를 고칠 수 있습니다.</span></label>` : ""}
@@ -522,6 +567,8 @@ function bindEditor(save, after) {
   $("#tzoom").oninput = (e) => { tEdit.zoom_url = e.target.value; setE("tzoom", ""); };
   document.querySelectorAll("input[name=ti]").forEach((i) => (i.onchange = () => { tEdit.instruments = [...document.querySelectorAll("input[name=ti]:checked")].map((x) => x.value); setE("tinst", ""); }));
   document.querySelectorAll("input[name=tr]").forEach((i) => (i.onchange = () => { tEdit.regions = [...document.querySelectorAll("input[name=tr]:checked")].map((x) => x.value); }));
+  const readBonus = () => { tEdit.bonus = [0, 1, 2].map((i) => { const d = $(`[data-bd="${i}"]`).value, h = $(`[data-bh="${i}"]`).value; return d !== "" && h !== "" ? +d * 100 + +h : null; }).filter((x) => x != null); tEdit.bonus_minutes = +$("#bonusMin").value; };
+  document.querySelectorAll("#bonusBox select").forEach((x) => (x.onchange = readBonus));
   $("#tclear").onclick = () => { tEdit.open = tEdit.open.filter((k) => bookedWeeks(k).length); paintGrid(); $("#tcount").textContent = tEdit.open.length; };
   $("#tsave").onclick = async () => {
     let bad = 0;
@@ -532,7 +579,7 @@ function bindEditor(save, after) {
     if (bad) return;
     const b = $("#tsave"); b.disabled = true;
     try {
-      const r = await save({ name: tEdit.name.trim(), intro: tEdit.intro.trim(), bio: tEdit.bio.trim(), photo_url: tEdit.photo_url || null, ...(tEdit.admin ? { email: tEdit.email || null } : {}), zoom_url: z, instruments: tEdit.instruments, regions: tEdit.regions, slots: tEdit.open });
+      const r = await save({ name: tEdit.name.trim(), intro: tEdit.intro.trim(), bio: tEdit.bio.trim(), photo_url: tEdit.photo_url || null, ...(tEdit.admin ? { email: tEdit.email || null } : {}), zoom_url: z, instruments: tEdit.instruments, regions: tEdit.regions, slots: tEdit.open, bonus_codes: tEdit.bonus, bonus_minutes: tEdit.bonus_minutes });
       const kept = (r && r.kept_booked_slots) || [];
       toast(kept.length ? `저장했습니다. 예약된 ${kept.map(slotLabel).join(", ")}은 유지됩니다.` : "시간표를 저장했습니다");
       after(r);
@@ -606,7 +653,7 @@ async function vManage(reload = true) {
   ${!A.length ? `<div class="empty"><b>아직 들어온 신청이 없습니다</b><span>입주민이 ‘수강 신청’에서 시간을 고르면 이곳에 표시됩니다.</span></div>`
    : !sh.length ? `<div class="empty"><b>조건에 맞는 신청이 없습니다</b></div>`
    : `<div class="list">${sh.map((a) => { const st = STATUS[a.status] || STATUS.matched; return `<article class="card" data-id="${esc(a.id)}"><div class="ch"><h3>${esc(a.student_name)}${a.guardian_name ? ` <span class="note">보호자 ${esc(a.guardian_name)}</span>` : ""}</h3><span class="pill t-${st.t}">${st.l}</span><span class="m num">${fmtD(a.created_at)}</span></div>
-    <dl class="facts">${[["반·악기", `${a.class_name} · ${a.instrument} · ${a.level}`], ["결제", `${a.pay_name} · ${won(a.amount)}`], ["레슨 시간", `${a.slot_label || "해제됨"} (${a.weekly ? "매주" : "격주"})`], ["수업 방식", modeLabel(a.offline_per_month, a.venue_name)], ["담당 강사", (a.teacher_name || "미배정") + (a.chosen_teacher ? " (수강생 선택)" : "")], ["연락처", a.phone], ["단지·동", `${a.complex} ${a.dong || ""}`]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>
+    <dl class="facts">${[["반·악기", `${a.class_name} · ${a.instrument} · ${a.level}`], ["결제", `${a.pay_name} · ${won(a.amount)}`], ["레슨 시간", `${a.slot_label || "해제됨"} (${a.weekly ? "매주" : "격주"})`], ["수업 방식", modeLabel(a.offline_per_month, a.venue_name, a)], ["담당 강사", (a.teacher_name || "미배정") + (a.chosen_teacher ? " (수강생 선택)" : "")], ["연락처", a.phone], ["단지·동", `${a.complex} ${a.dong || ""}`]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>
     ${a.note ? `<p class="note">수강생 메모: ${esc(a.note)}</p>` : ""}
     ${a.status === "canceled" ? "" : `<div class="ctrl">
      <label class="field"><span>상태</span><select data-k="status">${["trial", "matched", "active"].map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${STATUS[s].l}</option>`).join("")}</select></label>
@@ -642,7 +689,7 @@ async function vManage(reload = true) {
 }
 function csv() {
   const C = [["신청일", (a) => a.created_at], ["상태", (a) => (STATUS[a.status] || {}).l], ["수강생", (a) => a.student_name], ["보호자", (a) => a.guardian_name], ["연락처", (a) => a.phone], ["단지", (a) => a.complex], ["동", (a) => a.dong],
-    ["반", (a) => a.class_name], ["악기", (a) => a.instrument], ["결제", (a) => a.pay_name], ["금액", (a) => a.amount], ["레슨시간", (a) => a.slot_label], ["주기", (a) => (a.weekly ? "매주" : "격주")], ["월 대면", (a) => a.offline_per_month || 0], ["대면 장소", (a) => a.venue_name || ""], ["강사", (a) => a.teacher_name], ["강사 선택", (a) => (a.chosen_teacher ? "수강생 선택" : "자동")], ["운영메모", (a) => a.admin_memo]];
+    ["반", (a) => a.class_name], ["악기", (a) => a.instrument], ["결제", (a) => a.pay_name], ["금액", (a) => a.amount], ["레슨시간", (a) => a.slot_label], ["주기", (a) => (a.weekly ? "매주" : "격주")], ["수업 방식", (a) => modeLabel(a.offline_per_month, a.venue_name, a)], ["권역", (a) => a.region_name || ""], ["대면 장소", (a) => a.venue_name || ""], ["강사", (a) => a.teacher_name], ["강사 선택", (a) => (a.chosen_teacher ? "수강생 선택" : "자동")], ["운영메모", (a) => a.admin_memo]];
   const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const rows = [C.map((c) => c[0]).join(",")].concat(adminApps.map((a) => C.map((c) => cell(c[1](a))).join(",")));
   const blob = new Blob(["﻿" + rows.join("\n")], { type: "text/csv;charset=utf-8" });
@@ -707,7 +754,7 @@ async function vPricing() {
    <label class="field"><span>결제수수료 (%)</span><input type="number" id="f-pg_rate" min="0" max="20" step="0.1" value="${Math.round(F.pg_rate * 1000) / 10}"></label>
    <label class="field"><span>아파트너 배분 (%)</span><input type="number" id="f-aptner_share" min="0" max="80" step="1" value="${Math.round(F.aptner_share * 1000) / 10}"></label>
    <label class="field"><span>강사 기본 정원 (명)</span><input type="number" id="f-default_capacity" min="1" max="100" step="1" value="${F.default_capacity}"></label>
-   <label class="field"><span>대면 회차 추가금 (원/회)</span><input type="number" id="f-offline_surcharge" min="0" max="200000" step="1000" value="${F.offline_surcharge ?? 10000}"></label></div>
+   <label class="field"><span>온라인 전용 레슨 가격 비율 (%)</span><input type="number" id="f-online_ratio" min="30" max="100" step="5" value="${Math.round((F.online_ratio ?? 0.7) * 100)}"></label></div>
   <p class="note" style="margin-top:10px">고정비 프리셋: <button class="btn g sm" type="button" data-fx="4000000">대표 인건비 300만 + 마케팅 100만</button> <button class="btn g sm" type="button" data-fx="4450000">매니저 1명 (445만)</button></p>
   <div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap"><button class="btn p" id="ps" type="button">설정 저장</button><button class="btn g" id="pr" type="button">되돌리기</button></div>
   <div class="sec"><h2>권역·대면 장소</h2><span class="note">수강생은 권역과 장소를 고르고, 그 권역을 맡는 강사만 배정됩니다. 지우는 대신 ‘사용’을 끄세요.</span></div>
@@ -723,7 +770,7 @@ async function vPricing() {
     const num = (id) => parseFloat($("#f-" + id).value);
     try {
       await rpc("api_admin_save_pricing", { p: { classes: P.classes, plans: P.plans, coupons: P.coupons } });
-      await rpc("api_admin_save_finance", { p: { fixed_cost: Math.round(num("fixed_cost")), tutor_rate: num("tutor_rate") / 100, pg_rate: num("pg_rate") / 100, aptner_share: num("aptner_share") / 100, default_capacity: Math.round(num("default_capacity")), offline_surcharge: Math.round(num("offline_surcharge")) } });
+      await rpc("api_admin_save_finance", { p: { fixed_cost: Math.round(num("fixed_cost")), tutor_rate: num("tutor_rate") / 100, pg_rate: num("pg_rate") / 100, aptner_share: num("aptner_share") / 100, default_capacity: Math.round(num("default_capacity")), online_ratio: num("online_ratio") / 100 } });
       catalog = await rpc("api_catalog"); toast("설정을 저장했습니다");
     } catch (e) { toast(msgOf(e) + " (입력값 범위를 확인해 주세요)"); }
   };
@@ -762,7 +809,7 @@ function bioHTML(b) {
 }
 async function vTeachers() {
   $("#app").innerHTML = `<section class="hero"><small>강사 찾기</small><h1>나에게 맞는 선생님을 직접 고르세요</h1>
-   <p>모든 강사는 음악 전공자이며, 디렉터가 경력과 시범 레슨을 확인한 뒤 등록합니다. 평소에는 Zoom으로, 한 달에 한두 번은 단지 인근 장소에서 직접 만납니다.</p></section>
+   <p>예원·예고와 국내외 음대를 거친 연주자·교수진이 댁으로 찾아가 1:1로 가르칩니다. 디렉터가 경력과 시범 레슨을 확인한 선생님만 등록되며, 매주 정해진 시간에는 선생님의 보너스 Zoom이 열립니다.</p></section>
    <div id="tfBar" class="toolbar"></div><div id="tList"><p class="note">불러오는 중…</p></div>`;
   let T;
   try { [T] = await Promise.all([rpc("api_teachers_public"), catalog ? null : rpc("api_catalog").then((c) => (catalog = c))]); }
@@ -779,7 +826,8 @@ async function vTeachers() {
         <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span></div>
         <div class="hls">${hlChips(t.intro, 3)}</div>
         ${(() => { const n = parseBio(t.bio).secs.find((x) => x.title === "현재"); return n && n.items[0] ? `<p class="tintro">현재 ${esc(n.items[0])}</p>` : ""; })()}
-        <div class="ch">${(t.regions || []).length ? `<span class="pill t-info">대면 ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">온라인 전용</span>`}
+        <div class="ch">${(t.regions || []).length ? `<span class="pill t-info">방문 ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">방문 권역 준비 중</span>`}
+          ${bonusText(t.bonus_codes) ? `<span class="pill t-ac">보너스 Zoom</span>` : ""}
           ${t.full ? `<span class="pill t-warn">정원 마감</span>` : t.free_slots ? `<span class="pill t-ok">빈 시간 ${t.free_slots}칸</span>` : `<span class="pill t-mu">시간표 준비 중</span>`}</div>
         <div class="tfoot"><span class="num">회당 ${won(minP)}~</span><span class="btn g sm">프로필 보기</span></div></a>`).join("")}</div>`
       : `<div class="empty"><b>조건에 맞는 강사가 없습니다</b><span>다른 악기나 권역을 골라 보세요.</span></div>`;
@@ -798,14 +846,15 @@ async function vTProfile() {
   const free = new Set(t.free || []), half = new Set(t.half || []), sur = Number(catalog.offline_surcharge) || 0, p4 = plan("p4");
   $("#app").innerHTML = `<p><a href="#teachers" class="note">← 강사 목록</a></p>
   <section class="profile">${ava(t.name, true, t.photo_url)}<div><small class="note">${(t.instruments || []).map(esc).join(" · ")}</small><h1>${esc(t.name)}</h1>
-    <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>${(t.regions || []).length ? `<span class="pill t-info">대면 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">온라인 전용</span>`}</div>
+    <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>${(t.regions || []).length ? `<span class="pill t-info">방문 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">방문 권역 준비 중</span>`}
+    ${bonusText(t.bonus_codes) ? `<span class="pill t-ac">보너스 Zoom 매주 ${esc(bonusText(t.bonus_codes, t.bonus_minutes))}</span>` : ""}</div>
     <div class="hls">${hlChips(t.intro)}</div>
     <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : !t.free_slots ? `<span class="pill t-mu">레슨 시간표 준비 중</span>` : `<button class="btn p" type="button" id="pick">이 강사로 수강 신청</button>`}<a class="btn g" href="#concerts">동물원 음악회 보기</a></div></div></section>
   ${t.bio ? `<div class="sec"><h2>프로필</h2></div><div class="biobox">${bioHTML(t.bio)}</div>` : ""}
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
-    <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">온라인만</th>${sur ? `<th class="r">+ 월 1회 대면</th>` : ""}</tr></thead><tbody>
-    ${catalog.classes.map((c) => { const m = c.unit_price * p4.monthly_count * (1 - p4.discount); return `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(m)}</td>${sur ? `<td class="r num">${(t.regions || []).length ? won(m + sur) : "–"}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
-    <p class="note">첫 레슨은 무료 체험입니다. 대면 레슨은 매월 첫째 주(월 2회면 첫째·셋째 주) 레슨을 지정 장소에서 진행합니다.</p></div>
+    <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">월 ${p4.monthly_count}회</th></tr></thead><tbody>
+    ${catalog.classes.map((c) => `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(c.unit_price * p4.monthly_count * (1 - p4.discount))}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">방문 레슨 기준이며 출장비가 포함된 금액입니다. 첫 레슨은 무료 체험이고, 수강생은 선생님의 보너스 Zoom에 무료로 참여할 수 있습니다.</p></div>
    <div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
     ${free.size || half.size ? grid((k) => `<div class="cell ${free.has(k) ? "open" : half.has(k) ? "half" : ""}">${free.has(k) ? "가능" : half.has(k) ? "격주만" : ""}</div>`, "pgv")
       : `<div class="gempty"><b>지금은 빈 시간이 없습니다</b><span>대기 문의는 운영팀으로 연락해 주세요.</span></div>`}
