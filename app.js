@@ -29,6 +29,14 @@ const MSG = {
   VENUE_REQUIRED: "대면 레슨 장소를 골라 주세요.",
   INVALID_OFFLINE: "대면 레슨은 월정액에서만 고를 수 있고, 격주반은 월 1회까지입니다.",
   REGION_REQUIRED: "장소의 권역을 골라 주세요.",
+  PERFORMER_NEEDS_LESSON: "연주 신청은 레슨을 받고 있는 수강생만 할 수 있습니다. 내 레슨에 등록된 학생 이름을 골라 주세요.",
+  PIECE_REQUIRED: "연주할 곡명을 입력해 주세요.",
+  CONCERT_FULL: "정원이 찼습니다.",
+  CONCERT_CLOSED: "신청이 마감된 음악회입니다.",
+  INVALID_PHOTO_URL: "사진 주소는 https://로 시작하는 이미지 주소여야 합니다.",
+  INVALID_EMAIL: "이메일 형식을 확인해 주세요.",
+  EMAIL_TAKEN: "다른 강사에게 이미 연결된 이메일입니다.",
+  ALREADY_JOINED: "이미 신청했습니다.",
   INVALID_ZOOM_URL: "Zoom 링크는 https://로 시작하는 zoom.us 주소여야 합니다. Zoom 앱의 ‘초대 링크 복사’로 붙여넣어 주세요.",
 };
 
@@ -119,7 +127,7 @@ let schedT = "", teachersCache = [];
 const form = Object.assign({ classId: "adult", instrument: "", level: LEVELS[0], payType: "plan", planId: "p4", couponId: "c4", slots: [],
   studentName: "", guardianName: "", phone: "", complex: "", dong: "", note: "", trial: true, consent: false, gConsent: false,
   offline: 0, regionId: "", venueId: "", teacherId: "" }, store.get("mcl.draft") || {});
-const tEdit = { id: null, admin: false, name: "", intro: "", zoom_url: "", instruments: [], regions: [], open: [], booked: [] };
+const tEdit = { id: null, admin: false, name: "", intro: "", bio: "", photo_url: "", email: "", zoom_url: "", instruments: [], regions: [], open: [], booked: [] };
 let teacherOpts = null;
 const biweekly = () => form.payType === "plan" && plan(form.planId).monthly_count <= 2;
 const venueOf = (id) => (catalog?.venues || []).find((v) => v.id === id);
@@ -147,12 +155,12 @@ function quote() {
 }
 
 /* ---------------- 라우팅 ---------------- */
-const V = { apply: "수강 신청", my: "내 레슨", teacher: "강사 시간표", login: "로그인", ops: "운영 현황", schedule: "전체 시간표", manage: "신청 관리", ranking: "강사 랭킹", pricing: "레슨비·손익" };
-const ADM = ["ops", "schedule", "manage", "ranking", "pricing"];
-const cur = () => { const h = location.hash.slice(1); if (!V[h]) return "apply"; if (ADM.includes(h) && !me.is_admin) return "apply"; return h; };
+const V = { apply: "수강 신청", teachers: "강사 찾기", concerts: "동물원 음악회", my: "내 레슨", teacher: "강사 시간표", login: "로그인", ops: "운영 현황", schedule: "전체 시간표", manage: "신청 관리", ranking: "강사 랭킹", concertadm: "음악회 관리", pricing: "레슨비·손익" };
+const ADM = ["ops", "schedule", "manage", "ranking", "concertadm", "pricing"];
+const cur = () => { const h = location.hash.slice(1); if (/^t\/[0-9a-f-]{36}$/.test(h)) return "tprofile"; if (!V[h]) return "apply"; if (ADM.includes(h) && !me.is_admin) return "apply"; return h; };
 function chrome() {
-  const v = cur(), a = (k) => `<a href="#${k}" ${v === k ? 'aria-current="page"' : ""} ${ADM.includes(k) ? 'class="adm"' : ""}>${V[k]}</a>`;
-  $("#tabs").innerHTML = ["apply", "my", "teacher"].map(a).join("") + (me.is_admin ? "<i></i>" + ADM.map(a).join("") : "");
+  const v = cur() === "tprofile" ? "teachers" : cur(), a = (k) => `<a href="#${k}" ${v === k ? 'aria-current="page"' : ""} ${ADM.includes(k) ? 'class="adm"' : ""}>${V[k]}</a>`;
+  $("#tabs").innerHTML = ["apply", "teachers", "concerts", "my", "teacher"].map(a).join("") + (me.is_admin ? "<i></i>" + ADM.map(a).join("") : "");
   $("#acct").innerHTML = session ? `<span>${esc(session.email)}</span><button class="btn g sm" id="out" type="button">로그아웃</button>` : `<a class="btn g sm" href="#login">로그인</a>`;
   const o = $("#out"); if (o) o.onclick = logout;
 }
@@ -160,7 +168,8 @@ function render() {
   chrome();
   if (!CONFIGURED) { $("#app").innerHTML = `<div class="banner bad"><b>설정이 필요합니다.</b> config.js 파일에 Supabase 주소와 공개 키(sb_publishable_…)를 넣어 주세요. README의 3단계를 참고하세요.</div>`; return; }
   const v = cur();
-  ({ apply: () => (lastDone ? vDone() : vApply()), my: vMy, teacher: vTeacher, login: vLogin, ops: vOps, schedule: vSched, manage: vManage, ranking: vRank, pricing: vPricing })[v]();
+  ({ apply: () => (lastDone ? vDone() : vApply()), teachers: vTeachers, tprofile: vTProfile, concerts: vConcerts, my: vMy, teacher: vTeacher, login: vLogin,
+     ops: vOps, schedule: vSched, manage: vManage, ranking: vRank, concertadm: vConcertAdm, pricing: vPricing })[v]();
 }
 addEventListener("hashchange", () => { if (location.hash.includes("access_token=")) return; lastDone = null; render(); scrollTo(0, 0); });
 const needLogin = (back, why) => { store.set("mcl.after", back); $("#app").innerHTML = `<section class="hero"><small>로그인 필요</small><h1>${esc(why)}</h1><p>이메일로 받은 링크를 누르면 바로 로그인됩니다. 비밀번호는 없습니다.</p></section>${loginBox()}`; bindLogin(); };
@@ -460,7 +469,7 @@ async function vMy() {
   myTimer = setInterval(() => { if (cur() === "my") drawMy(); else clearInterval(myTimer); }, 60000);
 }
 /* ---------------- 강사 시간표 ---------------- */
-function loadTEdit(d, admin) { Object.assign(tEdit, { id: d ? d.id : null, admin, name: d?.name || "", intro: d?.intro || "", zoom_url: d?.zoom_url || "", instruments: [...(d?.instruments || [])], regions: [...(d?.regions || [])], open: [...(d?.open || [])], booked: [...(d?.booked || [])] }); }
+function loadTEdit(d, admin) { Object.assign(tEdit, { id: d ? d.id : null, admin, name: d?.name || "", intro: d?.intro || "", bio: d?.bio || "", photo_url: d?.photo_url || "", email: d?.email || "", zoom_url: d?.zoom_url || "", instruments: [...(d?.instruments || [])], regions: [...(d?.regions || [])], open: [...(d?.open || [])], booked: [...(d?.booked || [])] }); }
 const bookedWeeks = (k) => tEdit.booked.filter((b) => b.code === k).map((b) => b.week);
 async function vTeacher() {
   if (!session) return needLogin("teacher", "강사 시간표를 등록하려면 로그인이 필요합니다");
@@ -479,7 +488,10 @@ function editorHTML() {
    <label class="field" id="x-tname"><span>이름</span><input type="text" id="tname" value="${esc(tEdit.name)}" placeholder="강사 이름"><span class="err" id="e-tname"></span></label>
    <div class="field" id="x-tinst"><span>가르치는 악기</span><div class="chips">${inst.map((i) => `<label class="chip"><input type="checkbox" name="ti" value="${esc(i)}" ${tEdit.instruments.includes(i) ? "checked" : ""}>${esc(i)}</label>`).join("")}</div><span class="err" id="e-tinst"></span></div>
    <div class="field"><span>대면 레슨 가능 권역</span>${(catalog?.regions || []).length ? `<div class="chips">${catalog.regions.map((r) => `<label class="chip"><input type="checkbox" name="tr" value="${esc(r.id)}" ${tEdit.regions.includes(r.id) ? "checked" : ""}>${esc(r.name)}</label>`).join("")}</div>` : `<p class="note">등록된 권역이 없습니다.</p>`}<span class="note">고른 권역의 대면 장소에서 월 1~2회 직접 레슨합니다. 고르지 않으면 온라인 수강생만 배정됩니다.</span></div>
-   <label class="field"><span>소개 (학력·경력)</span><input type="text" id="tintro" value="${esc(tEdit.intro)}" placeholder="예: ○○음대 피아노과 졸업, 레슨 5년"></label>
+   <label class="field"><span>한 줄 소개 (학력·경력)</span><input type="text" id="tintro" value="${esc(tEdit.intro)}" placeholder="예: ○○음대 피아노과 졸업, 레슨 5년"></label>
+   <div class="ch">${ava(tEdit.name || "?", false, tEdit.photo_url)}<label class="field" style="flex:1"><span>프로필 사진 주소 (선택)</span><input type="text" id="tphoto" value="${esc(tEdit.photo_url)}" placeholder="https://… (지금은 비워 두세요)"><span class="err" id="e-tphoto"></span></label></div>
+   ${tEdit.admin ? `<label class="field"><span>강사 로그인 이메일 (선택)</span><input type="email" id="temail" value="${esc(tEdit.email)}" placeholder="강사가 로그인할 이메일"><span class="note">이 이메일로 강사가 처음 로그인하면 이 프로필이 강사 계정에 연결되어, 강사가 직접 이력·시간표를 고칠 수 있습니다.</span></label>` : ""}
+   <label class="field"><span>상세 이력 (강사 찾기 프로필에 표시)</span><textarea id="tbio" rows="8" maxlength="4000" placeholder="레슨 방식, 잘 가르치는 대상, 대면 레슨에서 무엇을 봐주는지 등">${esc(tEdit.bio)}</textarea></label>
    <label class="field" id="x-tzoom"><span>내 Zoom 레슨 링크</span><input type="url" id="tzoom" inputmode="url" value="${esc(tEdit.zoom_url)}" placeholder="https://us06web.zoom.us/j/1234567890?pwd=…"><span class="note">Zoom 앱 → 회의 → 개인 회의 ID(PMI) → ‘초대 링크 복사’. 수강생의 「레슨 입장」 버튼에 이 링크가 연결됩니다.</span><span class="err" id="e-tzoom"></span></label>
    <p class="note">주간 가능 시간 <b class="num" id="tcount">${tEdit.open.length}</b>칸 · 예약된 칸은 닫을 수 없습니다.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" id="tsave">시간표 저장</button><button class="btn g sm" type="button" id="tclear">비예약 칸 모두 지우기</button></div>
@@ -504,6 +516,9 @@ function bindEditor(save, after) {
   paintGrid();
   $("#tname").oninput = (e) => { tEdit.name = e.target.value; setE("tname", ""); };
   $("#tintro").oninput = (e) => (tEdit.intro = e.target.value);
+  $("#tbio").oninput = (e) => (tEdit.bio = e.target.value);
+  $("#tphoto").oninput = (e) => (tEdit.photo_url = e.target.value.trim());
+  if ($("#temail")) $("#temail").oninput = (e) => (tEdit.email = e.target.value.trim());
   $("#tzoom").oninput = (e) => { tEdit.zoom_url = e.target.value; setE("tzoom", ""); };
   document.querySelectorAll("input[name=ti]").forEach((i) => (i.onchange = () => { tEdit.instruments = [...document.querySelectorAll("input[name=ti]:checked")].map((x) => x.value); setE("tinst", ""); }));
   document.querySelectorAll("input[name=tr]").forEach((i) => (i.onchange = () => { tEdit.regions = [...document.querySelectorAll("input[name=tr]:checked")].map((x) => x.value); }));
@@ -517,7 +532,7 @@ function bindEditor(save, after) {
     if (bad) return;
     const b = $("#tsave"); b.disabled = true;
     try {
-      const r = await save({ name: tEdit.name.trim(), intro: tEdit.intro.trim(), zoom_url: z, instruments: tEdit.instruments, regions: tEdit.regions, slots: tEdit.open });
+      const r = await save({ name: tEdit.name.trim(), intro: tEdit.intro.trim(), bio: tEdit.bio.trim(), photo_url: tEdit.photo_url || null, ...(tEdit.admin ? { email: tEdit.email || null } : {}), zoom_url: z, instruments: tEdit.instruments, regions: tEdit.regions, slots: tEdit.open });
       const kept = (r && r.kept_booked_slots) || [];
       toast(kept.length ? `저장했습니다. 예약된 ${kept.map(slotLabel).join(", ")}은 유지됩니다.` : "시간표를 저장했습니다");
       after(r);
@@ -557,7 +572,7 @@ async function vSched() {
   $("#app").innerHTML = `<p class="note">불러오는 중…</p>`;
   try { teachersCache = await rpc("api_admin_teachers"); } catch (e) { $("#app").innerHTML = `<div class="banner bad">${esc(msgOf(e))}</div>`; return; }
   const T = [...teachersCache].sort((a, b) => a.name.localeCompare(b.name, "ko"));
-  if (!T.find((t) => t.id === schedT)) schedT = T[0]?.id || "";
+  if (!T.find((t) => t.id === schedT)) schedT = (T.find((t) => t.students > 0) || T[0])?.id || "";
   let rows = [];
   if (schedT) { try { rows = await rpc("api_admin_schedule", { p_teacher: schedT }); } catch {} }
   if (cur() !== "schedule") return;
@@ -640,7 +655,7 @@ async function vRank(editId) {
     let d = null;
     if (editId) { try { d = await rpc("api_admin_teacher_detail", { p_teacher: editId }); } catch (e) { return toast(msgOf(e)); } }
     loadTEdit(d, true);
-    $("#app").innerHTML = `<section class="hero"><small>디렉터 전용</small><h1>${d ? `${esc(d.name)} 시간표 수정` : "강사 직접 추가"}</h1><p>계정이 없는 강사도 디렉터가 대신 시간표를 입력할 수 있습니다. 직접 추가한 강사는 자동 승인됩니다.</p><p><button class="btn g sm" id="back" type="button">← 랭킹으로</button></p></section>${editorHTML()}`;
+    $("#app").innerHTML = `<section class="hero"><small>디렉터 전용</small><h1>${d ? `${esc(d.name)} 프로필·시간표 수정` : "강사 직접 추가"}</h1><p>이력·사진·시간표를 디렉터가 대신 입력하고 언제든 고칠 수 있습니다. 「강사 로그인 이메일」을 넣어 두면 강사가 로그인해 직접 고칠 수도 있습니다. 직접 추가한 강사는 자동 승인됩니다.</p><p><button class="btn g sm" id="back" type="button">← 랭킹으로</button></p></section>${editorHTML()}`;
     $("#back").onclick = () => vRank();
     bindEditor(async (p) => rpc("api_admin_save_teacher", { p_teacher: editId || null, p }), () => vRank());
     return;
@@ -656,11 +671,11 @@ async function vRank(editId) {
     <td class="r" data-l="평점"><input type="number" min="1" max="5" step="0.1" value="${t.rating}" data-k="rating" aria-label="평점" style="width:84px"></td>
     <td class="r" data-l="정원"><input type="number" min="1" max="100" step="1" value="${t.capacity}" data-k="capacity" aria-label="정원" style="width:76px"></td>
     <td class="r num" data-l="담당">${t.students}</td><td class="r num" data-l="포인트"><b>${t.points}</b></td>
-    <td data-l=""><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn g sm" data-edit type="button">시간표</button><button class="btn x sm" data-off type="button">승인 해제</button></div></td></tr>`).join("")}</tbody></table></div>`
+    <td data-l=""><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn g sm" data-edit type="button">프로필·시간표 수정</button><button class="btn x sm" data-off type="button">승인 해제</button></div></td></tr>`).join("")}</tbody></table></div>`
    : `<div class="empty"><b>승인된 강사가 없습니다</b><span>아래 승인 대기 강사를 승인하거나 직접 추가하세요.</span></div>`}
   <div class="sec"><h2>승인 대기 ${P.length}명</h2><span class="note">강사가 ‘강사 시간표’ 탭에서 저장하면 여기에 나타납니다</span></div>
   ${P.length ? `<div class="list">${P.map((t) => `<article class="card" data-t="${esc(t.id)}"><div class="ch"><h3>${esc(t.name)}</h3><span class="pill t-warn">승인 대기</span><span class="m">주 ${t.open_slots}칸 가능</span></div>
-   <p class="note">${esc((t.instruments || []).join(", "))}${t.intro ? " · " + esc(t.intro) : ""}</p><div style="display:flex;gap:8px"><button class="btn p sm" data-on type="button">승인</button><button class="btn g sm" data-edit type="button">시간표 보기</button></div></article>`).join("")}</div>` : `<p class="note">대기 중인 강사가 없습니다.</p>`}`;
+   <p class="note">${esc((t.instruments || []).join(", "))}${t.intro ? " · " + esc(t.intro) : ""}</p><div style="display:flex;gap:8px"><button class="btn p sm" data-on type="button">승인</button><button class="btn g sm" data-edit type="button">프로필 보기·수정</button></div></article>`).join("")}</div>` : `<p class="note">대기 중인 강사가 없습니다.</p>`}`;
   $("#addT").onclick = () => vRank(null);
   document.querySelectorAll("[data-t]").forEach((r) => {
     const id = r.dataset.t, up = async (m, msg) => { try { await rpc("api_admin_update_teacher", { p_teacher: id, p_approved: m.approved ?? null, p_rating: m.rating ?? null, p_capacity: m.capacity ?? null }); toast(msg); vRank(); } catch (e) { toast(msgOf(e)); } };
@@ -712,6 +727,174 @@ async function vPricing() {
       catalog = await rpc("api_catalog"); toast("설정을 저장했습니다");
     } catch (e) { toast(msgOf(e) + " (입력값 범위를 확인해 주세요)"); }
   };
+}
+
+/* ---------------- 강사 찾기 (Lessonface식 공개 프로필) ---------------- */
+const tf = { inst: "", region: "" };
+const hue = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+const ava = (name, big, photo) => photo && /^(https:\/\/|img\/)/.test(photo) ? `<img class="ava${big ? " big" : ""}" src="${esc(photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:this.className,textContent:'${esc(String(name).slice(0, 1))}'}))">`
+  : `<span class="ava${big ? " big" : ""}" style="--h:${hue(name)}" aria-hidden="true">${esc(String(name).replace(/\s*\(데모\)/, "").slice(0, 1))}</span>`;
+const stars = (r) => `<span class="star num">★ ${Number(r).toFixed(1)}</span>`;
+async function vTeachers() {
+  $("#app").innerHTML = `<section class="hero"><small>강사 찾기</small><h1>나에게 맞는 선생님을 직접 고르세요</h1>
+   <p>모든 강사는 음악 전공자이며, 디렉터가 경력과 시범 레슨을 확인한 뒤 등록합니다. 평소에는 Zoom으로, 한 달에 한두 번은 단지 인근 장소에서 직접 만납니다.</p></section>
+   <div id="tfBar" class="toolbar"></div><div id="tList"><p class="note">불러오는 중…</p></div>`;
+  let T;
+  try { [T] = await Promise.all([rpc("api_teachers_public"), catalog ? null : rpc("api_catalog").then((c) => (catalog = c))]); }
+  catch (e) { $("#tList").innerHTML = `<div class="banner bad">${missingFn(e) ? "강사 찾기는 서버 업데이트(sql/11_showcase.sql) 후 열립니다." : esc(msgOf(e))}</div>`; return; }
+  const draw = () => {
+    const insts = [...new Set(T.flatMap((t) => t.instruments || []))];
+    const regs = [...new Set(T.flatMap((t) => t.regions || []))];
+    $("#tfBar").innerHTML = `<div class="chips">${["", ...insts].map((i) => `<button type="button" class="fc" aria-pressed="${tf.inst === i}" data-i="${esc(i)}">${i ? esc(i) : "전체 악기"}</button>`).join("")}</div>
+      ${regs.length ? `<select id="tfR" aria-label="대면 권역" style="max-width:220px"><option value="">대면 권역 전체</option>${regs.map((r) => `<option ${tf.region === r ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>` : ""}`;
+    const L = T.filter((t) => (!tf.inst || (t.instruments || []).includes(tf.inst)) && (!tf.region || (t.regions || []).includes(tf.region)));
+    const minP = Math.min(...(catalog?.classes || [{ unit_price: 0 }]).map((c) => c.unit_price));
+    $("#tList").innerHTML = L.length ? `<div class="tgrid">${L.map((t) => `<a class="tcard" href="#t/${esc(t.id)}">
+        <div class="ch">${ava(t.name, false, t.photo_url)}<div><h3>${esc(t.name)}</h3><span class="note">${(t.instruments || []).map(esc).join(" · ")}</span></div></div>
+        <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span></div>
+        <p class="tintro">${esc(t.intro || "")}</p>
+        <div class="ch">${(t.regions || []).length ? `<span class="pill t-info">대면 ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">온라인 전용</span>`}
+          ${t.full ? `<span class="pill t-warn">정원 마감</span>` : t.free_slots ? `<span class="pill t-ok">빈 시간 ${t.free_slots}칸</span>` : `<span class="pill t-mu">시간표 준비 중</span>`}</div>
+        <div class="tfoot"><span class="num">회당 ${won(minP)}~</span><span class="btn g sm">프로필 보기</span></div></a>`).join("")}</div>`
+      : `<div class="empty"><b>조건에 맞는 강사가 없습니다</b><span>다른 악기나 권역을 골라 보세요.</span></div>`;
+    document.querySelectorAll("#tfBar .fc").forEach((b) => (b.onclick = () => { tf.inst = b.dataset.i; draw(); }));
+    const r = $("#tfR"); if (r) r.onchange = () => { tf.region = r.value; draw(); };
+  };
+  draw();
+}
+async function vTProfile() {
+  const id = location.hash.slice(3);
+  $("#app").innerHTML = `<p class="note">불러오는 중…</p>`;
+  let t;
+  try { [t] = await Promise.all([rpc("api_teacher_public", { p_teacher: id }), catalog ? null : rpc("api_catalog").then((c) => (catalog = c))]); }
+  catch (e) { $("#app").innerHTML = `<div class="banner bad">${esc(msgOf(e))}</div>`; return; }
+  if (!t) { $("#app").innerHTML = `<div class="empty"><b>강사를 찾을 수 없습니다</b><a class="btn g sm" href="#teachers">강사 목록으로</a></div>`; return; }
+  const free = new Set(t.free || []), half = new Set(t.half || []), sur = Number(catalog.offline_surcharge) || 0, p4 = plan("p4");
+  $("#app").innerHTML = `<p><a href="#teachers" class="note">← 강사 목록</a></p>
+  <section class="profile">${ava(t.name, true, t.photo_url)}<div><small class="note">${(t.instruments || []).map(esc).join(" · ")}</small><h1>${esc(t.name)}</h1>
+    <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>${(t.regions || []).length ? `<span class="pill t-info">대면 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">온라인 전용</span>`}</div>
+    <p><b>${esc(t.intro || "")}</b></p>${t.bio ? `<p class="bio">${esc(t.bio)}</p>` : ""}
+    <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : !t.free_slots ? `<span class="pill t-mu">레슨 시간표 준비 중</span>` : `<button class="btn p" type="button" id="pick">이 강사로 수강 신청</button>`}<a class="btn g" href="#concerts">동물원 음악회 보기</a></div></div></section>
+  <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
+    <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">온라인만</th>${sur ? `<th class="r">+ 월 1회 대면</th>` : ""}</tr></thead><tbody>
+    ${catalog.classes.map((c) => { const m = c.unit_price * p4.monthly_count * (1 - p4.discount); return `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(m)}</td>${sur ? `<td class="r num">${(t.regions || []).length ? won(m + sur) : "–"}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
+    <p class="note">첫 레슨은 무료 체험입니다. 대면 레슨은 매월 첫째 주(월 2회면 첫째·셋째 주) 레슨을 지정 장소에서 진행합니다.</p></div>
+   <div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
+    ${free.size || half.size ? grid((k) => `<div class="cell ${free.has(k) ? "open" : half.has(k) ? "half" : ""}">${free.has(k) ? "가능" : half.has(k) ? "격주만" : ""}</div>`, "pgv")
+      : `<div class="gempty"><b>지금은 빈 시간이 없습니다</b><span>대기 문의는 운영팀으로 연락해 주세요.</span></div>`}
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 30%,transparent)"></i>매주 가능</span><span><i style="background:var(--ink)"></i>격주만 가능</span></div></div></div>`;
+  const b = $("#pick");
+  if (b) b.onclick = () => {
+    if (!(t.instruments || []).includes(form.instrument)) form.instrument = t.instruments[0];
+    if (!(t.regions || []).length) form.offline = 0;
+    form.teacherId = t.id; form.slots = []; saveDraft(); toast(`${t.name.replace(/\s*\(데모\)/, "")} 선생님으로 신청을 시작합니다`); location.hash = "apply";
+  };
+}
+
+/* ---------------- 동물원 음악회 ---------------- */
+const fmtDT = (iso) => { const d = new Date(iso); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}(${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]}) ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+let cOpen = null;
+async function vConcerts() {
+  $("#app").innerHTML = `<section class="hero"><small>동물원 음악회</small><h1>배운 곡을 무대에서, 가족과 이웃 앞에서</h1>
+   <p>수강생이 한 곡씩 연주하는 정기 발표회입니다. 온라인(Zoom) 음악회는 집에서, 대면 음악회는 단지 인근 공연장에서 열립니다. 관람은 누구나 무료로 신청할 수 있습니다.</p></section><div id="cList" class="list"><p class="note">불러오는 중…</p></div>`;
+  let C, apps = [];
+  try { [C, apps] = await Promise.all([rpc("api_concerts"), session ? rpc("api_my_applications").catch(() => []) : []]); }
+  catch (e) { $("#cList").innerHTML = `<div class="banner bad">${missingFn(e) ? "동물원 음악회는 서버 업데이트(sql/11_showcase.sql) 후 열립니다." : esc(msgOf(e))}</div>`; return; }
+  const students = [...new Set((apps || []).filter((a) => a.status !== "canceled").map((a) => a.student_name))];
+  const now = Date.now();
+  const draw = () => {
+    $("#cList").innerHTML = C.length ? C.map((c) => {
+      const st = new Date(c.starts_at).getTime(), live = now >= st - 30 * 60000 && now <= st + c.duration_min * 60000, past = now > st;
+      const joined = (c.mine || []).length > 0, pFull = c.performers >= c.performer_cap, aFull = c.audience >= c.audience_cap;
+      const enter = c.kind === "online" ? (joined && c.zoom_url ? (live ? `<a class="btn p" href="${esc(c.zoom_url)}" target="_blank" rel="noopener">음악회 입장 (Zoom)</a>` : `<span class="note">Zoom 입장 버튼은 시작 30분 전부터 열립니다.</span>`) : "")
+        : `<a class="btn g sm" target="_blank" rel="noopener" href="https://map.naver.com/p/search/${encodeURIComponent(c.venue_address && !/입력해 주세요/.test(c.venue_address) ? c.venue_address : c.venue_name || "")}">길찾기</a>`;
+      return `<article class="card" data-c="${esc(c.id)}"><div class="ch"><span class="pill ${c.kind === "online" ? "t-info" : "t-ac"}">${c.kind === "online" ? "온라인 · Zoom" : "대면"}</span>${!c.open || past ? `<span class="pill t-mu">신청 마감</span>` : ""}<span class="note num">${fmtDT(c.starts_at)} · ${c.duration_min}분</span></div>
+        <h3>${esc(c.title)}</h3>${c.description ? `<p>${esc(c.description)}</p>` : ""}
+        ${c.kind === "offline" ? `<p class="note">장소: <b>${esc(c.venue_name || "")}</b> ${esc(c.venue_address || "")}</p>` : ""}
+        <dl class="facts"><div><dt>연주</dt><dd class="num">${c.performers} / ${c.performer_cap}명</dd></div><div><dt>관람</dt><dd class="num">${c.audience} / ${c.audience_cap}명</dd></div></dl>
+        ${(c.program || []).length ? `<details><summary>프로그램 (${c.program.length}곡)</summary><ol class="prog">${c.program.map((x) => `<li><b>${esc(x.name)}</b> <span class="note">${esc(x.instrument)}</span> — ${esc(x.piece)}</li>`).join("")}</ol></details>` : ""}
+        ${joined ? `<div class="assign"><span class="note">내 신청</span>${c.mine.map((m) => `<div class="ch"><b>${m.role === "performer" ? "연주" : "관람"} · ${esc(m.name)}</b><span class="note">${m.role === "performer" ? esc(m.piece) : m.guests + "명"}</span>${past ? "" : `<button class="btn x sm" type="button" data-leave="${esc(m.id)}">취소</button>`}</div>`).join("")}</div>` : ""}
+        <div class="ch">${enter}${c.open && !past ? `<button class="btn ${students.length ? "p" : "g"} sm" type="button" data-join="performer" ${pFull ? "disabled" : ""}>${pFull ? "연주 마감" : "연주 신청"}</button><button class="btn g sm" type="button" data-join="audience" ${aFull ? "disabled" : ""}>${aFull ? "관람 마감" : "관람 신청"}</button>` : ""}</div>
+        ${cOpen && cOpen.id === c.id ? joinForm(cOpen.role, students) : ""}</article>`;
+    }).join("") : `<div class="empty"><b>예정된 음악회가 없습니다</b><span>다음 음악회가 열리면 이곳에 공지됩니다.</span></div>`;
+    document.querySelectorAll("[data-join]").forEach((b) => (b.onclick = () => {
+      if (!session) return needLogin("concerts", "음악회 신청은 로그인 후 할 수 있습니다");
+      const id = b.closest("[data-c]").dataset.c;
+      if (b.dataset.join === "performer" && !students.length) return toast(MSG.PERFORMER_NEEDS_LESSON);
+      cOpen = { id, role: b.dataset.join }; draw(); $("#jName")?.focus();
+    }));
+    document.querySelectorAll("[data-leave]").forEach((b) => (b.onclick = async () => {
+      if (!confirmTwice(b, "정말 취소")) return;
+      try { await rpc("api_concert_leave", { p_entry: b.dataset.leave }); toast("신청을 취소했습니다"); vConcerts(); } catch (e) { toast(msgOf(e)); }
+    }));
+    const f = $("#jForm");
+    if (f) {
+      $("#jCancel").onclick = () => { cOpen = null; draw(); };
+      f.onsubmit = async (e) => {
+        e.preventDefault();
+        const name = $("#jName").value.trim(), piece = $("#jPiece")?.value.trim() || "", guests = +($("#jGuests")?.value || 1);
+        if (!name) return toast("이름을 입력해 주세요");
+        if (cOpen.role === "performer" && !piece) return toast(MSG.PIECE_REQUIRED);
+        try { await rpc("api_concert_join", { p: { concert_id: cOpen.id, role: cOpen.role, name, piece, guests } }); toast(cOpen.role === "performer" ? "연주 신청이 완료되었습니다" : "관람 신청이 완료되었습니다"); cOpen = null; vConcerts(); }
+        catch (err) { toast(msgOf(err)); }
+      };
+    }
+  };
+  draw();
+}
+const confirmTwice = (b, label) => { if (b.dataset.armed) return true; b.dataset.armed = "1"; const o = b.textContent; b.textContent = label + "?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = o; } }, 3000); return false; };
+function joinForm(role, students) {
+  return `<form id="jForm" class="panel stack" novalidate><b>${role === "performer" ? "연주 신청" : "관람 신청"}</b>
+    ${role === "performer" ? `<label class="field"><span>연주할 학생</span><select id="jName">${students.map((n) => `<option>${esc(n)}</option>`).join("")}</select></label>
+      <label class="field"><span>곡명</span><input type="text" id="jPiece" maxlength="200" placeholder="예: 베토벤 「엘리제를 위하여」"></label>`
+    : `<div class="g2"><label class="field"><span>신청자 이름</span><input type="text" id="jName" maxlength="40" placeholder="예: 김하늘"></label>
+      <label class="field"><span>관람 인원</span><input type="number" id="jGuests" min="1" max="10" value="1"></label></div>`}
+    <div class="ch"><button class="btn p" type="submit">신청</button><button class="btn g" type="button" id="jCancel">닫기</button></div></form>`;
+}
+
+/* ---------------- 관리: 음악회 ---------------- */
+let cEdit = null;
+async function vConcertAdm() {
+  $("#app").innerHTML = `<section class="hero"><small>디렉터</small><h1>음악회 관리</h1><p>동물원 음악회를 열고, 연주자 순서와 관람 신청을 확인합니다. 온라인 음악회는 디렉터 Zoom 링크를 넣으면 신청자에게만 보입니다.</p></section>
+   <div id="caForm"></div><div class="sec"><h2>음악회 목록</h2></div><div id="caList" class="list"><p class="note">불러오는 중…</p></div>`;
+  let L;
+  try { [L] = await Promise.all([rpc("api_admin_concerts"), catalog ? null : rpc("api_catalog").then((c) => (catalog = c))]); }
+  catch (e) { $("#caList").innerHTML = `<div class="banner bad">${missingFn(e) ? "음악회 관리는 서버 업데이트(sql/11_showcase.sql) 후 열립니다." : esc(msgOf(e))}</div>`; return; }
+  const local = (iso) => { const d = iso ? new Date(iso) : new Date(Date.now() + 14 * 864e5); if (!iso) d.setHours(10, 0, 0, 0); const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+  const drawForm = () => {
+    const c = cEdit || { kind: "online", duration_min: 90, performer_cap: 12, audience_cap: 50, open: true };
+    $("#caForm").innerHTML = `<form class="panel stack" id="caf" novalidate><b>${c.id ? "음악회 수정" : "새 음악회 열기"}</b>
+      <div class="g2"><label class="field"><span>제목</span><input type="text" id="ca-title" value="${esc(c.title || "")}" placeholder="예: 제1회 동물원 음악회"></label>
+       <label class="field"><span>일시</span><input type="datetime-local" id="ca-at" value="${local(c.starts_at)}"></label></div>
+      <div class="seg"><label><input type="radio" name="ca-kind" value="online" ${c.kind === "online" ? "checked" : ""}>온라인 (Zoom)</label><label><input type="radio" name="ca-kind" value="offline" ${c.kind === "offline" ? "checked" : ""}>대면</label></div>
+      <div class="g2">${c.kind === "online" ? `<label class="field"><span>Zoom 링크</span><input type="url" id="ca-zoom" value="${esc(c.zoom_url || "")}" placeholder="https://zoom.us/j/…"></label>`
+        : `<label class="field"><span>장소</span><select id="ca-venue">${(catalog.venues || []).map((v) => `<option value="${esc(v.id)}" ${c.venue_id === v.id ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>`}
+       <label class="field"><span>진행 시간 (분)</span><input type="number" id="ca-dur" min="10" max="300" value="${c.duration_min}"></label></div>
+      <div class="g2"><label class="field"><span>연주자 정원</span><input type="number" id="ca-pc" min="1" max="100" value="${c.performer_cap}"></label>
+       <label class="field"><span>관람 정원</span><input type="number" id="ca-ac" min="0" max="1000" value="${c.audience_cap}"></label></div>
+      <label class="field"><span>소개</span><textarea id="ca-desc" rows="3">${esc(c.description || "")}</textarea></label>
+      <label class="check"><input type="checkbox" id="ca-open" ${c.open !== false ? "checked" : ""}><span>신청 받기</span></label>
+      <div class="ch"><button class="btn p" type="submit">${c.id ? "저장" : "음악회 열기"}</button>${c.id ? `<button class="btn g" type="button" id="ca-new">새로 만들기</button>` : ""}</div></form>`;
+    document.querySelectorAll("input[name=ca-kind]").forEach((r) => (r.onchange = () => { cEdit = { ...grab(), kind: r.value }; drawForm(); }));
+    const n = $("#ca-new"); if (n) n.onclick = () => { cEdit = null; drawForm(); };
+    $("#caf").onsubmit = async (e) => {
+      e.preventDefault();
+      const d = grab();
+      if (!d.title) return toast("제목을 입력해 주세요");
+      try { await rpc("api_admin_save_concert", { p: d }); toast(d.id ? "저장했습니다" : "음악회를 열었습니다"); cEdit = null; vConcertAdm(); } catch (err) { toast(msgOf(err)); }
+    };
+  };
+  const grab = () => ({ id: cEdit?.id || null, title: $("#ca-title").value.trim(), kind: document.querySelector("input[name=ca-kind]:checked").value,
+    starts_at: new Date($("#ca-at").value).toISOString(), zoom_url: $("#ca-zoom")?.value.trim() || null, venue_id: $("#ca-venue")?.value || null,
+    duration_min: +$("#ca-dur").value, performer_cap: +$("#ca-pc").value, audience_cap: +$("#ca-ac").value, description: $("#ca-desc").value, open: $("#ca-open").checked });
+  drawForm();
+  $("#caList").innerHTML = L.length ? L.map((c) => `<article class="card"><div class="ch"><span class="pill ${c.kind === "online" ? "t-info" : "t-ac"}">${c.kind === "online" ? "온라인" : "대면"}</span>${c.open ? "" : `<span class="pill t-mu">마감</span>`}<h3>${esc(c.title)}</h3><span class="note num">${fmtDT(c.starts_at)}</span></div>
+     <dl class="facts"><div><dt>연주</dt><dd class="num">${c.performers} / ${c.performer_cap}명</dd></div><div><dt>관람</dt><dd class="num">${c.audience} / ${c.audience_cap}명</dd></div><div><dt>장소·링크</dt><dd>${esc(c.kind === "online" ? c.zoom_url || "Zoom 링크 미입력" : c.venue_name || "")}</dd></div></dl>
+     ${(c.entries || []).length ? `<div class="scroll"><table><thead><tr><th>구분</th><th>이름</th><th>악기·곡명 / 인원</th><th>연락처</th></tr></thead><tbody>${c.entries.map((x, i) => `<tr><td>${x.role === "performer" ? "연주" : "관람"}</td><td>${esc(x.name)}</td><td>${x.role === "performer" ? esc(`${x.instrument} · ${x.piece}`) : x.guests + "명"}</td><td class="num">${esc(x.phone || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="note">아직 신청이 없습니다.</p>`}
+     <div class="ch"><button class="btn g sm" type="button" data-edit="${esc(c.id)}">수정</button><button class="btn x sm" type="button" data-del="${esc(c.id)}">삭제</button></div></article>`).join("")
+    : `<div class="empty"><b>아직 음악회가 없습니다</b><span>위에서 첫 음악회를 열어 보세요.</span></div>`;
+  document.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { cEdit = L.find((c) => c.id === b.dataset.edit); drawForm(); scrollTo(0, 0); }));
+  document.querySelectorAll("[data-del]").forEach((b) => (b.onclick = async () => { if (!confirmTwice(b, "신청까지 모두 삭제")) return; try { await rpc("api_admin_delete_concert", { p_id: b.dataset.del }); toast("삭제했습니다"); vConcertAdm(); } catch (e) { toast(msgOf(e)); } }));
 }
 
 /* ---------------- 관리: 권역·장소 ---------------- */
