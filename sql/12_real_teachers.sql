@@ -22,10 +22,9 @@ begin
   return v;
 end $$;
 
--- ---------- 실제 강사 3명 (같은 이름이 이미 있으면 건너뜀) ----------
-insert into teacher (name, intro, bio, approved, rating, photo_url)
-select v.name, v.intro, v.bio, true, 5.0, v.photo
-from (values
+-- ---------- 실제 강사 3명 ----------
+-- 같은 이름이 없으면 새로 등록, 이미 있는데 소개·이력이 비어 있으면 채움(직접 고친 내용은 덮어쓰지 않음)
+with v(name, intro, bio, photo) as (values
 ($t$이선미$t$,
  $t$예원학교·서울예고·한국예술종합학교 졸업 | 인디애나 음대 석사 | USC 박사 | 한양대 겸임교수$t$,
  $t$· 예원학교, 서울예술고등학교, 한국예술종합학교 졸업
@@ -66,8 +65,13 @@ from (values
 · 조선일보 초청 신인 음악회, 대구 국제 현대 음악제, 스위스 대사관 초청 연주
 · 현재: 인천예고·안양예고 출강, 이화 챔버 오케스트라 단원, 316앙상블, Trio Ato, 한국음악나눔재단 소속 아티스트$t$,
  null)
-) v(name, intro, bio, photo)
-where not exists (select 1 from teacher t where t.name = v.name);
+), ins as (
+  insert into teacher (name, intro, bio, approved, rating, photo_url)
+  select v.name, v.intro, v.bio, true, 5.0, v.photo from v
+  where not exists (select 1 from teacher t where t.name = v.name)
+)
+update teacher t set intro = v.intro, bio = v.bio
+from v where t.name = v.name and t.intro = '' and t.bio = '';
 
 insert into teacher_instrument (teacher_id, instrument)
 select t.id, x.i from (values ('이선미', '피아노'), ('김이슬', '플루트'), ('우미영', '첼로')) x(n, i)
