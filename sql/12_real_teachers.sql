@@ -26,20 +26,20 @@ end $$;
 insert into teacher (name, intro, bio, approved, rating, photo_url)
 select v.name, v.intro, v.bio, true, 5.0, v.photo
 from (values
-('이선미',
- '예원학교·서울예고·한국예술종합학교 졸업 | 인디애나 음대 석사 | USC 박사 | 한양대 겸임교수',
- '· 예원학교, 서울예술고등학교, 한국예술종합학교 졸업
+($t$이선미$t$,
+ $t$예원학교·서울예고·한국예술종합학교 졸업 | 인디애나 음대 석사 | USC 박사 | 한양대 겸임교수$t$,
+ $t$· 예원학교, 서울예술고등학교, 한국예술종합학교 졸업
 · 인디애나 음대 석사 졸업, 연주자과정 수료
 · University of Southern California 박사 졸업
 · Primrose International Viola Competition, 서울국제콩쿨 공식 상임반주자
-· 미국 Songfest, MQVC and Bassoon Symposium, 프랑스 L''Académie Internationale d''Été de Lyon Artist 참가·연주
+· 미국 Songfest, MQVC and Bassoon Symposium, 프랑스 L’Académie Internationale d’Été de Lyon Artist 참가·연주
 · 미국 Colburn School 강사 역임
 · 현재: 한양대 겸임교수, 예원학교·서울예고·한예종·성신여대 출강
-· 미국 하이페츠 국제 음악 페스티벌, 몬테시토 국제 음악 페스티벌 교수진',
+· 미국 하이페츠 국제 음악 페스티벌, 몬테시토 국제 음악 페스티벌 교수진$t$,
  null),
-('김이슬',
- '예원학교·성신여대 수석 입학·졸업 | USC 전문연주자과정(G.C) | 샌프란시스코 음악원 최고연주자과정(AD) | 한국플루트협회 이사',
- '"Flutist Ieseul Kim transforms notes into magic with her golden tone, fiery technique, and passionate expression."
+($t$김이슬$t$,
+ $t$예원학교·성신여대 수석 입학·졸업 | USC 전문연주자과정(G.C) | 샌프란시스코 음악원 최고연주자과정(AD) | 한국플루트협회 이사$t$,
+ $t$“Flutist Ieseul Kim transforms notes into magic with her golden tone, fiery technique, and passionate expression.”
 — Eugene Izotov (Principal Oboe of San Francisco Symphony)
 
 청아한 선율과 섬세한 테크닉을 지닌 플루티스트 김이슬은 예원학교를 거쳐 성신여자대학교 음악대학을 수석 입학·졸업했습니다. 연세대학교 대학원을 수료한 뒤 University of Southern California(USC)에서 전문연주자과정(G.C), San Francisco Conservatory of Music에서 최고연주자과정(AD)을 졸업했습니다.
@@ -47,24 +47,24 @@ from (values
 · 음악춘추콩쿨 2위, USC Thornton School of Music Concerto Competition 2위, 유니버셜콩쿨 2위 등 수상
 · 김대진 지휘 예술의전당 페스티벌 오케스트라 단원
 · 청주시립교향악단 비상임단원 역임, 수원·원주·성남시립교향악단, 강남심포니오케스트라 객원 주자
-· LA Opera, SF Opera, Downey Symphony Orchestra, Young Musician''s Foundation Debut Orchestra, American Youth Symphony 객원 수석
+· LA Opera, SF Opera, Downey Symphony Orchestra, Young Musician’s Foundation Debut Orchestra, American Youth Symphony 객원 수석
 · California Davis Mellon Music Festival 아티스트 (모차르트 콰르텟 실내악·현대곡·재즈 시리즈)
 · Spoleto Festival USA(Charleston), 한국 국제 윈드 페스티벌, 예원·예고 미주 동문음악회 연주
-· 넷플릭스 시리즈 〈The Boyfriend〉, 〈Chef''s Table〉 음원 녹음
+· 넷플릭스 시리즈 〈The Boyfriend〉, 〈Chef’s Table〉 음원 녹음
 · 에밀리 베이노, 줄리안 보디몽, 데니스 브리아코프, 마크 스파크스, 지니 벡스트레서, 유진 아이자트토 마스터클래스 참가
 · 고승자, 박지은, 최은정, Jim Walker, Tim Day 사사
 · 2023년 금호아트홀 연세 귀국 독주회
-· 현재 한국플루트협회 이사, Mellon Music Festival 아티스트',
+· 현재 한국플루트협회 이사, Mellon Music Festival 아티스트$t$,
  null),
-('우미영',
- '이화여대 관현악과 수석 졸업 | 인디애나 대학교 석사·전문연주자과정 | 인천예고·안양예고 출강',
- '· 예원학교, 서울예술고등학교 졸업
+($t$우미영$t$,
+ $t$이화여대 관현악과 수석 졸업 | 인디애나 대학교 석사·전문연주자과정 | 인천예고·안양예고 출강$t$,
+ $t$· 예원학교, 서울예술고등학교 졸업
 · 이화여자대학교 음악대학 관현악과 수석 졸업
 · 미국 인디애나 대학교 석사 및 전문연주자과정 졸업
 · 음악춘추콩쿨 1위, 스트라드콩쿨 2위, 성정(난파)콩쿨 은상, 인천시 유망 청소년 협연 공모 인천시장상(예술상), KONAD 콩쿨 실내악 부문 대상, 오사카 국제 콩쿨 Espoir상
 · 인천시향, 춘천시향, 이대 오케스트라, 서울필하모닉오케스트라, 불가리아국립심포니오케스트라, New York Concerti Sinfonietta, New Philharmonic Orchestra와 협연
 · 조선일보 초청 신인 음악회, 대구 국제 현대 음악제, 스위스 대사관 초청 연주
-· 현재: 인천예고·안양예고 출강, 이화 챔버 오케스트라 단원, 316앙상블, Trio Ato, 한국음악나눔재단 소속 아티스트',
+· 현재: 인천예고·안양예고 출강, 이화 챔버 오케스트라 단원, 316앙상블, Trio Ato, 한국음악나눔재단 소속 아티스트$t$,
  null)
 ) v(name, intro, bio, photo)
 where not exists (select 1 from teacher t where t.name = v.name);
