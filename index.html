@@ -164,6 +164,18 @@ td input{min-height:38px;padding:6px 9px}
 .ava.big{width:120px;height:120px;font-size:44px}img.ava{object-fit:cover;background:var(--bg2)}.star{color:var(--gold);font-weight:700}
 .profile{display:flex;gap:24px;align-items:flex-start}.profile h1{margin:2px 0 8px}.profile>div{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bio{white-space:pre-line;color:var(--ink2);max-width:70ch}.prog{margin:8px 0 0;padding-left:22px}.prog li{margin:4px 0}
+.hls{display:flex;flex-wrap:wrap;gap:6px}.hl{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--acSoft);color:var(--ac);font-size:13px;font-weight:600;line-height:1.5}
+.biobox{display:flex;flex-direction:column;gap:16px;max-width:980px}
+.quote{margin:0;padding:18px 22px;border-left:3px solid var(--ac);background:var(--bg2);border-radius:0 12px 12px 0;font-family:var(--serif);font-style:italic;font-size:17px}
+.quote p{margin:0}.quote cite{display:block;margin-top:8px;font-style:normal;font-family:var(--sans);font-size:13px;color:var(--ink3)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.bsec{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}
+.bsec h3{margin:0 0 10px;font-size:13px;letter-spacing:.04em;color:var(--ac);text-transform:uppercase}
+.bsec ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}.bsec li{font-size:14.5px;line-height:1.5;padding-left:14px;position:relative}
+.bsec li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--ink3)}
+.bsec.edu ul{gap:0;border-left:2px solid var(--line);margin-left:4px}.bsec.edu li{padding:0 0 10px 16px}.bsec.edu li:last-child{padding-bottom:0}
+.bsec.edu li::before{left:-6px;top:.45em;width:10px;height:10px;background:var(--bg);border:2px solid var(--ac)}.bsec.edu li:first-child{font-weight:700}
+.bsec.now{background:var(--acSoft);border-color:transparent}.bsec.now li::before{background:var(--ac)}.bsec p{margin:0 0 8px;font-size:14.5px}
 td.num,td .num{white-space:nowrap}
 @media (max-width:640px){.profile{flex-direction:column}}
 </style>
@@ -177,7 +189,7 @@ td.num,td .num{white-space:nowrap}
 <main id="app"><p class="note">불러오는 중…</p></main>
 <footer id="foot"></footer>
 <div class="toast" id="toast" hidden role="status"></div>
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

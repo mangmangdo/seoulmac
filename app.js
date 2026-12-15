@@ -488,10 +488,10 @@ function editorHTML() {
    <label class="field" id="x-tname"><span>이름</span><input type="text" id="tname" value="${esc(tEdit.name)}" placeholder="강사 이름"><span class="err" id="e-tname"></span></label>
    <div class="field" id="x-tinst"><span>가르치는 악기</span><div class="chips">${inst.map((i) => `<label class="chip"><input type="checkbox" name="ti" value="${esc(i)}" ${tEdit.instruments.includes(i) ? "checked" : ""}>${esc(i)}</label>`).join("")}</div><span class="err" id="e-tinst"></span></div>
    <div class="field"><span>대면 레슨 가능 권역</span>${(catalog?.regions || []).length ? `<div class="chips">${catalog.regions.map((r) => `<label class="chip"><input type="checkbox" name="tr" value="${esc(r.id)}" ${tEdit.regions.includes(r.id) ? "checked" : ""}>${esc(r.name)}</label>`).join("")}</div>` : `<p class="note">등록된 권역이 없습니다.</p>`}<span class="note">고른 권역의 대면 장소에서 월 1~2회 직접 레슨합니다. 고르지 않으면 온라인 수강생만 배정됩니다.</span></div>
-   <label class="field"><span>한 줄 소개 (학력·경력)</span><input type="text" id="tintro" value="${esc(tEdit.intro)}" placeholder="예: ○○음대 피아노과 졸업, 레슨 5년"></label>
+   <label class="field"><span>대표 경력 (| 로 구분, 앞의 3개가 강사 카드에 표시)</span><input type="text" id="tintro" value="${esc(tEdit.intro)}" placeholder="예: ○○음대 석사 | ○○대학교 출강 | ○○콩쿨 1위"></label>
    <div class="ch">${ava(tEdit.name || "?", false, tEdit.photo_url)}<label class="field" style="flex:1"><span>프로필 사진 주소 (선택)</span><input type="text" id="tphoto" value="${esc(tEdit.photo_url)}" placeholder="https://… (지금은 비워 두세요)"><span class="err" id="e-tphoto"></span></label></div>
    ${tEdit.admin ? `<label class="field"><span>강사 로그인 이메일 (선택)</span><input type="email" id="temail" value="${esc(tEdit.email)}" placeholder="강사가 로그인할 이메일"><span class="note">이 이메일로 강사가 처음 로그인하면 이 프로필이 강사 계정에 연결되어, 강사가 직접 이력·시간표를 고칠 수 있습니다.</span></label>` : ""}
-   <label class="field"><span>상세 이력 (강사 찾기 프로필에 표시)</span><textarea id="tbio" rows="8" maxlength="4000" placeholder="레슨 방식, 잘 가르치는 대상, 대면 레슨에서 무엇을 봐주는지 등">${esc(tEdit.bio)}</textarea></label>
+   <label class="field"><span>상세 이력 (강사 찾기 프로필에 표시) <span class="note">— [학력], [수상], [현재]처럼 대괄호로 제목을 달고, 항목은 줄마다 · 로 시작하면 항목별로 정리되어 보입니다. 첫 줄에 [추천사]를 넣으면 인용문으로 표시됩니다.</span></span><textarea id="tbio" rows="8" maxlength="4000" placeholder="[현재]&#10;· ○○대학교 출강&#10;&#10;[학력]&#10;· ○○음대 석사&#10;· ○○대학교 졸업&#10;&#10;[수상]&#10;· ○○콩쿨 1위">${esc(tEdit.bio)}</textarea></label>
    <label class="field" id="x-tzoom"><span>내 Zoom 레슨 링크</span><input type="url" id="tzoom" inputmode="url" value="${esc(tEdit.zoom_url)}" placeholder="https://us06web.zoom.us/j/1234567890?pwd=…"><span class="note">Zoom 앱 → 회의 → 개인 회의 ID(PMI) → ‘초대 링크 복사’. 수강생의 「레슨 입장」 버튼에 이 링크가 연결됩니다.</span><span class="err" id="e-tzoom"></span></label>
    <p class="note">주간 가능 시간 <b class="num" id="tcount">${tEdit.open.length}</b>칸 · 예약된 칸은 닫을 수 없습니다.</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" type="button" id="tsave">시간표 저장</button><button class="btn g sm" type="button" id="tclear">비예약 칸 모두 지우기</button></div>
@@ -735,6 +735,31 @@ const hue = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 
 const ava = (name, big, photo) => photo && /^(https:\/\/|img\/)/.test(photo) ? `<img class="ava${big ? " big" : ""}" src="${esc(photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:this.className,textContent:'${esc(String(name).slice(0, 1))}'}))">`
   : `<span class="ava${big ? " big" : ""}" style="--h:${hue(name)}" aria-hidden="true">${esc(String(name).replace(/\s*\(데모\)/, "").slice(0, 1))}</span>`;
 const stars = (r) => `<span class="star num">★ ${Number(r).toFixed(1)}</span>`;
+/* 이력 형식: [학력]·[수상]처럼 대괄호 제목으로 구분, 항목은 줄마다 · 로 시작. [추천사]는 인용문으로 표시 */
+function parseBio(b) {
+  const secs = [], top = { title: "", items: [], paras: [] }; let cur = top, quote = null;
+  for (const raw of String(b || "").split(/\r?\n/)) {
+    const l = raw.trim(); if (!l) continue;
+    const h = l.match(/^\[(.+)\]$/);
+    if (h) { cur = { title: h[1].trim(), items: [], paras: [] }; secs.push(cur); continue; }
+    if (/^[“"]/.test(l) && (cur.title === "추천사" || !quote)) { quote = { text: l.replace(/^[“"]|[”"]$/g, ""), by: "" }; continue; }
+    if (/^[—–-]{1,2}\s/.test(l) && quote && !quote.by) { quote.by = l.replace(/^[—–-]{1,2}\s*/, ""); continue; }
+    if (/^[·•\-*]\s*/.test(l)) cur.items.push(l.replace(/^[·•\-*]\s*/, ""));
+    else (cur.title === "추천사" ? top : cur).paras.push(l);
+  }
+  return { top, quote, secs: secs.filter((x) => x.title !== "추천사" && (x.items.length || x.paras.length)) };
+}
+const hlChips = (intro, n = 9) => String(intro || "").split("|").map((x) => x.trim()).filter(Boolean).slice(0, n).map((x) => `<span class="hl">${esc(x)}</span>`).join("");
+function bioHTML(b) {
+  const { top, quote, secs } = parseBio(b);
+  if (!secs.length && !quote) return b ? `<p class="bio">${esc(b)}</p>` : "";
+  const sec = (x) => `<section class="bsec${x.title === "학력" ? " edu" : ""}${x.title === "현재" ? " now" : ""}"><h3>${esc(x.title)}</h3>
+    ${x.paras.map((p) => `<p>${esc(p)}</p>`).join("")}${x.items.length ? `<ul>${x.items.map((i) => { const m = i.match(/^([^:：]{1,12})[:：]\s*(.+)$/); return `<li>${m ? `<b>${esc(m[1])}</b> ${esc(m[2])}` : esc(i)}</li>`; }).join("")}</ul>` : ""}</section>`;
+  const now = secs.find((x) => x.title === "현재"), rest = secs.filter((x) => x !== now);
+  return `${quote ? `<blockquote class="quote"><p>${esc(quote.text)}</p>${quote.by ? `<cite>— ${esc(quote.by)}</cite>` : ""}</blockquote>` : ""}
+    ${top.paras.map((p) => `<p class="bio">${esc(p)}</p>`).join("")}
+    ${now ? sec(now) : ""}<div class="bgrid">${rest.map(sec).join("")}</div>`;
+}
 async function vTeachers() {
   $("#app").innerHTML = `<section class="hero"><small>강사 찾기</small><h1>나에게 맞는 선생님을 직접 고르세요</h1>
    <p>모든 강사는 음악 전공자이며, 디렉터가 경력과 시범 레슨을 확인한 뒤 등록합니다. 평소에는 Zoom으로, 한 달에 한두 번은 단지 인근 장소에서 직접 만납니다.</p></section>
@@ -752,7 +777,8 @@ async function vTeachers() {
     $("#tList").innerHTML = L.length ? `<div class="tgrid">${L.map((t) => `<a class="tcard" href="#t/${esc(t.id)}">
         <div class="ch">${ava(t.name, false, t.photo_url)}<div><h3>${esc(t.name)}</h3><span class="note">${(t.instruments || []).map(esc).join(" · ")}</span></div></div>
         <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span></div>
-        <p class="tintro">${esc(t.intro || "")}</p>
+        <div class="hls">${hlChips(t.intro, 3)}</div>
+        ${(() => { const n = parseBio(t.bio).secs.find((x) => x.title === "현재"); return n && n.items[0] ? `<p class="tintro">현재 ${esc(n.items[0])}</p>` : ""; })()}
         <div class="ch">${(t.regions || []).length ? `<span class="pill t-info">대면 ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">온라인 전용</span>`}
           ${t.full ? `<span class="pill t-warn">정원 마감</span>` : t.free_slots ? `<span class="pill t-ok">빈 시간 ${t.free_slots}칸</span>` : `<span class="pill t-mu">시간표 준비 중</span>`}</div>
         <div class="tfoot"><span class="num">회당 ${won(minP)}~</span><span class="btn g sm">프로필 보기</span></div></a>`).join("")}</div>`
@@ -773,8 +799,9 @@ async function vTProfile() {
   $("#app").innerHTML = `<p><a href="#teachers" class="note">← 강사 목록</a></p>
   <section class="profile">${ava(t.name, true, t.photo_url)}<div><small class="note">${(t.instruments || []).map(esc).join(" · ")}</small><h1>${esc(t.name)}</h1>
     <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>${(t.regions || []).length ? `<span class="pill t-info">대면 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">온라인 전용</span>`}</div>
-    <p><b>${esc(t.intro || "")}</b></p>${t.bio ? `<p class="bio">${esc(t.bio)}</p>` : ""}
+    <div class="hls">${hlChips(t.intro)}</div>
     <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : !t.free_slots ? `<span class="pill t-mu">레슨 시간표 준비 중</span>` : `<button class="btn p" type="button" id="pick">이 강사로 수강 신청</button>`}<a class="btn g" href="#concerts">동물원 음악회 보기</a></div></div></section>
+  ${t.bio ? `<div class="sec"><h2>프로필</h2></div><div class="biobox">${bioHTML(t.bio)}</div>` : ""}
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
     <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">온라인만</th>${sur ? `<th class="r">+ 월 1회 대면</th>` : ""}</tr></thead><tbody>
     ${catalog.classes.map((c) => { const m = c.unit_price * p4.monthly_count * (1 - p4.discount); return `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(m)}</td>${sur ? `<td class="r num">${(t.regions || []).length ? won(m + sur) : "–"}</td>` : ""}</tr>`; }).join("")}</tbody></table></div>
