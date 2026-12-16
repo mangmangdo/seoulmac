@@ -180,6 +180,12 @@ footer .en{font-size:15px;color:var(--ink2)}
 .gl div{display:grid;grid-template-columns:140px 1fr;gap:18px;padding:14px 6px;border-bottom:1px solid var(--rule)}
 .gl dt{font-weight:600;color:var(--crimson)}.gl dd{margin:0;color:var(--ink2);font-size:16px}
 @media(max-width:560px){.gl div{grid-template-columns:1fr;gap:2px}}
+
+.bfs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:0 48px;max-width:980px}
+.bf{padding:20px 0;border-top:1px solid var(--rule);display:flex;flex-direction:column;gap:4px}
+.bf b{font-size:19px;font-weight:600;color:var(--navy)}.bf span{font-size:16px;color:var(--ink2)}
+.bf.soon b{color:var(--ink3);font-weight:500}.bf.soon span{color:var(--ink3)}
+@media(max-width:700px){.bfs{grid-template-columns:1fr}}
 /* 도입 영상 */
 .splash{position:fixed;inset:0;z-index:100;background:#05080F;display:grid;place-items:center;transition:opacity .9s ease}
 .splash.out{opacity:0;pointer-events:none}
@@ -218,7 +224,7 @@ footer .en{font-size:15px;color:var(--ink2)}
 <header class="nav"><div class="wrap">
   <nav class="l" aria-label="학교 소개"><a href="#about">교육 철학</a><a href="#faculty">교수진</a><a href="#admissions">입학 절차</a></nav>
   <a class="mark" href="#top" aria-label="Musical Arts Center"><svg viewBox="0 0 120 140" aria-hidden="true"><use href="#crest"/></svg><span><b>Musical Arts Center</b><small>SEOUL</small></span></a>
-  <nav class="r" aria-label="바로가기"><a href="#tuition">수업료</a><a href="#faq">문의</a><a class="btn p" href="../#apply">무료 체험 신청</a></nav>
+  <nav class="r" aria-label="바로가기"><a href="#tuition">수업료</a><a href="#benefits">특전</a><a href="#faq">문의</a><a class="btn p" href="../#apply">무료 체험 신청</a></nav>
 </div></header>
 
 <main id="top">
@@ -305,6 +311,16 @@ footer .en{font-size:15px;color:var(--ink2)}
   </div>
 </div></section>
 
+<section class="blk" id="benefits"><div class="wrap">
+  <div class="sh"><h2>수강생 특전</h2><p>재학생에게 드리는 혜택입니다. 새로운 특전은 이곳과 인스타그램 @seoul.mac에서 먼저 알려 드립니다.</p></div>
+  <!-- 특전 추가: 아래 <li class="bf"> 한 줄을 복사해 제목과 설명만 바꾸면 됩니다. 준비 중 칸(class="bf soon")은 실제 특전이 생기면 지우세요. -->
+  <ul class="bfs">
+    <li class="bf"><b>첫 수업 무료 체험</b><span>교수와 잘 맞는지 확인한 뒤 정규 과정을 시작합니다.</span></li>
+    <li class="bf"><b>보너스 Zoom 연습실</b><span>매주 정해진 시간에 담당 교수에게 연습한 곡을 들려주고 질문할 수 있습니다. 별도 비용이 없습니다.</span></li>
+    <li class="bf"><b>정기 연주회 무대</b><span>분기마다 가족과 이웃 앞에서 연주할 무대를 마련합니다.</span></li>
+    <li class="bf soon"><b>준비 중</b><span>새 특전을 준비하고 있습니다.</span></li>
+  </ul>
+</div></section>
 <section class="blk alt" id="faq"><div class="wrap">
   <div class="sh"><h2>자주 묻는 질문</h2></div>
   <div class="faq">
