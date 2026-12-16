@@ -47,13 +47,16 @@ p{margin:0;text-wrap:pretty}a{color:inherit}
 .mark b{font-family:var(--en);font-weight:600;font-size:22px;letter-spacing:.02em;line-height:1}
 .mark small{display:block;font-family:var(--en);font-size:10.5px;letter-spacing:.24em;color:var(--ink3);margin-top:4px}
 @media(max-width:900px){.nav .wrap{grid-template-columns:auto 1fr}.nav nav.l{display:none}.nav nav.r a:not(.btn){display:none}}
-.nav nav.r .btn{min-height:40px;padding:8px 16px;font-size:13.5px;color:var(--paper)}
+.nav nav.r .btn{min-height:40px;padding:8px 16px;font-size:13.5px;color:var(--paper);white-space:nowrap}
+@media(max-width:520px){.mark b{font-size:16px}.mark svg{width:30px;height:35px}.mark{gap:8px}.nav nav.r .btn{padding:8px 12px;font-size:13px}}
 
 .hero{text-align:center;padding:clamp(56px,8vw,96px) 0 clamp(64px,8vw,104px);background:radial-gradient(ellipse at 50% 0%,rgba(168,132,74,.12),transparent 60%),var(--paper)}
 .hero .crest{width:clamp(108px,12vw,144px);height:auto;display:block;margin:0 auto 26px}
 .hero .est{font-size:15px;color:var(--crimson)}
-.hero h1{font-family:var(--en);font-weight:500;font-size:clamp(46px,7vw,86px);line-height:1.02;margin-top:14px}
+.hero h1{font-family:var(--en);font-weight:500;font-size:clamp(30px,7.4vw,84px);line-height:1.05;margin-top:14px}
 .hero h1 em{font-style:italic;font-weight:400}
+.hero h1 .l1{display:block;white-space:nowrap}
+.hero h1 .l2{display:block;font-size:.62em;letter-spacing:.32em;margin-top:.18em;padding-left:.32em;color:var(--crimson)}
 .hero .kr{font-size:clamp(16px,1.8vw,19px);letter-spacing:.35em;color:var(--ink2);margin-top:16px}
 .hero .orn{margin:28px 0}
 .hero .lead{font-size:clamp(18px,2vw,22px);max-width:30em;margin:0 auto}
@@ -173,7 +176,7 @@ footer .en{font-size:15px;color:var(--ink2)}
 
 <header class="nav"><div class="wrap">
   <nav class="l" aria-label="학교 소개"><a href="#about">교육 철학</a><a href="#faculty">교수진</a><a href="#admissions">입학 절차</a></nav>
-  <a class="mark" href="#top" aria-label="Musical Arts Center"><svg viewBox="0 0 120 140" aria-hidden="true"><use href="#crest"/></svg><span><b>Musical Arts</b><small>CENTER · SEOUL</small></span></a>
+  <a class="mark" href="#top" aria-label="Musical Arts Center"><svg viewBox="0 0 120 140" aria-hidden="true"><use href="#crest"/></svg><span><b>Musical Arts Center</b><small>SEOUL</small></span></a>
   <nav class="r" aria-label="바로가기"><a href="#tuition">수업료</a><a href="#faq">문의</a><a class="btn p" href="../#apply">무료 체험 신청</a></nav>
 </div></header>
 
@@ -181,8 +184,8 @@ footer .en{font-size:15px;color:var(--ink2)}
 <section class="hero"><div class="wrap">
   <svg class="crest" viewBox="0 0 120 140" role="img" aria-label="뮤지컬 아츠 센터 문장"><use href="#crest"/></svg>
   <p class="est sc">established mmxxvi</p>
-  <h1>Musical <em>Arts</em><br>Center</h1>
-  <p class="kr">MAC SEOUL · 뮤지컬 아츠 센터</p>
+  <h1><span class="l1">Musical <em>Arts</em> Center</span><span class="l2">Seoul</span></h1>
+  <p class="kr">뮤지컬 아츠 센터 서울</p>
   <div class="orn" aria-hidden="true"><i></i></div>
   <p class="lead">해외 음대 박사·석사 교수진이 댁으로 찾아가<br>한 학생만을 위한 수업을 합니다.</p>
   <div class="cta"><a class="btn p" href="../#apply">첫 수업 무료 체험</a><a class="btn o" href="#faculty">교수진 소개</a></div>
