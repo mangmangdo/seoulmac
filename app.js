@@ -1,4 +1,4 @@
-/* 동물원 클래식 — GitHub Pages + Supabase
+/* Musical Arts Center — GitHub Pages + Supabase
    모든 데이터 처리는 Supabase의 api_* 함수가 담당합니다(sql/06_web_api.sql). */
 (() => {
 "use strict";
@@ -160,7 +160,7 @@ function quote() {
 }
 
 /* ---------------- 라우팅 ---------------- */
-const V = { apply: "수강 신청", teachers: "강사 찾기", concerts: "동물원 음악회", my: "내 레슨", teacher: "강사 시간표", login: "로그인", ops: "운영 현황", schedule: "전체 시간표", manage: "신청 관리", ranking: "강사 랭킹", concertadm: "음악회 관리", pricing: "레슨비·손익" };
+const V = { apply: "수강 신청", teachers: "강사 찾기", concerts: "정기 연주회", my: "내 레슨", teacher: "강사 시간표", login: "로그인", ops: "운영 현황", schedule: "전체 시간표", manage: "신청 관리", ranking: "강사 랭킹", concertadm: "음악회 관리", pricing: "레슨비·손익" };
 const ADM = ["ops", "schedule", "manage", "ranking", "concertadm", "pricing"];
 const cur = () => { const h = location.hash.slice(1); if (/^t\/[0-9a-f-]{36}$/.test(h)) return "tprofile"; if (!V[h]) return "apply"; if (ADM.includes(h) && !me.is_admin) return "apply"; return h; };
 function chrome() {
@@ -849,7 +849,7 @@ async function vTProfile() {
     <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>${(t.regions || []).length ? `<span class="pill t-info">방문 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">방문 권역 준비 중</span>`}
     ${bonusText(t.bonus_codes) ? `<span class="pill t-ac">보너스 Zoom 매주 ${esc(bonusText(t.bonus_codes, t.bonus_minutes))}</span>` : ""}</div>
     <div class="hls">${hlChips(t.intro)}</div>
-    <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : !t.free_slots ? `<span class="pill t-mu">레슨 시간표 준비 중</span>` : `<button class="btn p" type="button" id="pick">이 강사로 수강 신청</button>`}<a class="btn g" href="#concerts">동물원 음악회 보기</a></div></div></section>
+    <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : !t.free_slots ? `<span class="pill t-mu">레슨 시간표 준비 중</span>` : `<button class="btn p" type="button" id="pick">이 강사로 수강 신청</button>`}<a class="btn g" href="#concerts">정기 연주회 보기</a></div></div></section>
   ${t.bio ? `<div class="sec"><h2>프로필</h2></div><div class="biobox">${bioHTML(t.bio)}</div>` : ""}
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
     <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">월 ${p4.monthly_count}회</th></tr></thead><tbody>
@@ -867,15 +867,15 @@ async function vTProfile() {
   };
 }
 
-/* ---------------- 동물원 음악회 ---------------- */
+/* ---------------- 정기 연주회 ---------------- */
 const fmtDT = (iso) => { const d = new Date(iso); return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}(${["일", "월", "화", "수", "목", "금", "토"][d.getDay()]}) ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 let cOpen = null;
 async function vConcerts() {
-  $("#app").innerHTML = `<section class="hero"><small>동물원 음악회</small><h1>배운 곡을 무대에서, 가족과 이웃 앞에서</h1>
+  $("#app").innerHTML = `<section class="hero"><small>정기 연주회</small><h1>배운 곡을 무대에서, 가족과 이웃 앞에서</h1>
    <p>수강생이 한 곡씩 연주하는 정기 발표회입니다. 온라인(Zoom) 음악회는 집에서, 대면 음악회는 단지 인근 공연장에서 열립니다. 관람은 누구나 무료로 신청할 수 있습니다.</p></section><div id="cList" class="list"><p class="note">불러오는 중…</p></div>`;
   let C, apps = [];
   try { [C, apps] = await Promise.all([rpc("api_concerts"), session ? rpc("api_my_applications").catch(() => []) : []]); }
-  catch (e) { $("#cList").innerHTML = `<div class="banner bad">${missingFn(e) ? "동물원 음악회는 서버 업데이트(sql/11_showcase.sql) 후 열립니다." : esc(msgOf(e))}</div>`; return; }
+  catch (e) { $("#cList").innerHTML = `<div class="banner bad">${missingFn(e) ? "정기 연주회는 서버 업데이트(sql/11_showcase.sql) 후 열립니다." : esc(msgOf(e))}</div>`; return; }
   const students = [...new Set((apps || []).filter((a) => a.status !== "canceled").map((a) => a.student_name))];
   const now = Date.now();
   const draw = () => {
@@ -931,7 +931,7 @@ function joinForm(role, students) {
 /* ---------------- 관리: 음악회 ---------------- */
 let cEdit = null;
 async function vConcertAdm() {
-  $("#app").innerHTML = `<section class="hero"><small>디렉터</small><h1>음악회 관리</h1><p>동물원 음악회를 열고, 연주자 순서와 관람 신청을 확인합니다. 온라인 음악회는 디렉터 Zoom 링크를 넣으면 신청자에게만 보입니다.</p></section>
+  $("#app").innerHTML = `<section class="hero"><small>디렉터</small><h1>음악회 관리</h1><p>정기 연주회를 열고, 연주자 순서와 관람 신청을 확인합니다. 온라인 음악회는 디렉터 Zoom 링크를 넣으면 신청자에게만 보입니다.</p></section>
    <div id="caForm"></div><div class="sec"><h2>음악회 목록</h2></div><div id="caList" class="list"><p class="note">불러오는 중…</p></div>`;
   let L;
   try { [L] = await Promise.all([rpc("api_admin_concerts"), catalog ? null : rpc("api_catalog").then((c) => (catalog = c))]); }
@@ -940,7 +940,7 @@ async function vConcertAdm() {
   const drawForm = () => {
     const c = cEdit || { kind: "online", duration_min: 90, performer_cap: 12, audience_cap: 50, open: true };
     $("#caForm").innerHTML = `<form class="panel stack" id="caf" novalidate><b>${c.id ? "음악회 수정" : "새 음악회 열기"}</b>
-      <div class="g2"><label class="field"><span>제목</span><input type="text" id="ca-title" value="${esc(c.title || "")}" placeholder="예: 제1회 동물원 음악회"></label>
+      <div class="g2"><label class="field"><span>제목</span><input type="text" id="ca-title" value="${esc(c.title || "")}" placeholder="예: 제1회 정기 연주회"></label>
        <label class="field"><span>일시</span><input type="datetime-local" id="ca-at" value="${local(c.starts_at)}"></label></div>
       <div class="seg"><label><input type="radio" name="ca-kind" value="online" ${c.kind === "online" ? "checked" : ""}>온라인 (Zoom)</label><label><input type="radio" name="ca-kind" value="offline" ${c.kind === "offline" ? "checked" : ""}>대면</label></div>
       <div class="g2">${c.kind === "online" ? `<label class="field"><span>Zoom 링크</span><input type="url" id="ca-zoom" value="${esc(c.zoom_url || "")}" placeholder="https://zoom.us/j/…"></label>`
@@ -1008,7 +1008,7 @@ function drawPlaces() {
 /* ---------------- 시작 ---------------- */
 async function loadMe() { if (!session) { me = { logged_in: false, is_admin: false, is_teacher: false }; return; } try { me = await rpc("api_me"); } catch { me = { logged_in: !!session, is_admin: false, is_teacher: false }; } }
 (async function start() {
-  $("#siteName").textContent = CFG.SITE_NAME || "동물원 클래식";
+  $("#siteName").textContent = CFG.SITE_NAME || "Musical Arts Center";
   document.title = CFG.SITE_NAME || document.title;
   $("#foot").textContent = CFG.CONTACT || "";
   captureRedirect();
