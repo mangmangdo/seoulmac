@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동물원 클래식 — 교수진이 집으로 찾아가는 1:1 음악 레슨</title>
+<meta name="description" content="예원·예고와 해외 음대를 거친 교수진급 선생님이 집으로 찾아가는 1:1 방문 레슨. 매주 보너스 Zoom 연습실과 동물원 음악회까지.">
+<meta property="og:title" content="동물원 클래식 — 1:1 방문 음악 레슨">
+<meta property="og:description" content="교수진급 선생님이 집으로 찾아갑니다. 첫 레슨은 무료 체험.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#FFFFFF,#141016);--bg2:light-dark(#F6F3F7,#1E1822);--bg3:light-dark(#ECE6EF,#2A2230);
+ --ink:light-dark(#241A28,#F1EBF3);--ink2:light-dark(#5A4F60,#C3B8C8);--ink3:light-dark(#7D7283,#968B9C);
+ --line:light-dark(#E2DAE6,#372E3D);--ac:light-dark(#6B3A86,#C7A0DE);--acInk:light-dark(#FFFFFF,#1A1220);--acSoft:light-dark(#F1E7F6,#2F2338);
+ --gold:light-dark(#94651A,#E0B35F);--plum:#2A1733;
+ --serif:'Noto Serif KR',Georgia,serif;--sans:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+ --w:1120px;--px:max(20px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;word-break:keep-all}
+h1,h2,h3{font-family:var(--serif);text-wrap:balance;margin:0;line-height:1.25}
+p{margin:0;text-wrap:pretty}a{color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 24px;border-radius:12px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid transparent;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.p{background:var(--gold);color:#fff}
+.btn.g{border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--gold)}
+
+/* 상단 */
+.nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
+.logo{font-family:var(--serif);font-weight:900;font-size:19px;text-decoration:none;margin-right:auto;display:flex;align-items:center;gap:8px}
+.logo svg{width:22px;height:22px;color:var(--ac)}
+.nav nav{display:flex;gap:18px;font-size:14px}
+.nav nav a{text-decoration:none;color:var(--ink2)}
+.nav .btn{min-height:40px;padding:8px 16px;font-size:14px}
+@media(max-width:720px){.nav nav{display:none}}
+
+/* 히어로: 짙은 자두색 무대 + 오선 */
+.hero{position:relative;background:var(--plum);color:#F6EEF8;overflow:hidden}
+.hero .staff{position:absolute;left:-5%;right:-5%;bottom:22px;height:64px;width:110%;opacity:.16;pointer-events:none}
+.hero .wrap{position:relative;padding-top:clamp(64px,10vw,120px);padding-bottom:clamp(72px,10vw,128px);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}.hero .staff{display:none}}
+.hero h1{font-size:clamp(34px,5.4vw,60px);font-weight:900;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:#E0B35F}
+.hero p.lead{margin-top:22px;font-size:clamp(17px,1.6vw,19px);color:#D9CCDF;max-width:36em}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero .btn.g{color:#F6EEF8}
+.hero .sub{margin-top:14px;font-size:14px;color:#B9A9C1}
+.ticket{background:#F6EEF8;color:#241A28;border-radius:18px;padding:26px 26px 22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);transform:rotate(1.5deg);position:relative}
+.ticket::before,.ticket::after{content:"";position:absolute;left:-11px;top:50%;width:22px;height:22px;border-radius:50%;background:var(--plum)}
+.ticket::after{left:auto;right:-11px}
+.ticket small{font-size:12px;font-weight:700;letter-spacing:.1em;color:#94651A}
+.ticket h3{font-size:22px;margin:6px 0 16px}
+.ticket dl{margin:0;display:grid;gap:10px;font-size:15px}
+.ticket dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed #D8CCDD;padding-bottom:10px}
+.ticket dl div:last-child{border:0;padding:0}
+.ticket dt{color:#6E6274}.ticket dd{margin:0;font-weight:700;text-align:right}
+
+section.blk{padding:clamp(72px,9vw,112px) 0}
+section.alt{background:var(--bg2)}
+.sh{display:flex;flex-direction:column;gap:12px;margin-bottom:44px;max-width:40em}
+.sh h2{font-size:clamp(28px,3.6vw,40px);font-weight:700}
+.sh p{color:var(--ink2)}
+
+/* 약속 3가지 */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.three{grid-template-columns:1fr}}
+.pr{border-top:2px solid var(--ink);padding-top:20px;display:flex;flex-direction:column;gap:10px}
+.pr .k{font-family:var(--serif);font-size:15px;color:var(--gold);font-weight:700}
+.pr h3{font-size:22px}.pr p{color:var(--ink2);font-size:16px}
+
+/* 진행 단계 */
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;counter-reset:s}
+@media(max-width:900px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.flow{grid-template-columns:1fr}}
+.flow li{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px;counter-increment:s;display:flex;flex-direction:column;gap:8px}
+.flow li::before{content:counter(s,decimal-leading-zero);font-family:var(--serif);font-weight:900;font-size:28px;color:var(--ac);line-height:1}
+.flow b{font-size:17px}.flow span{font-size:15px;color:var(--ink2)}
+
+/* 강사진 */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.tc{border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:14px;text-decoration:none;background:var(--bg);transition:border-color .15s,transform .15s}
+a.tc:hover{border-color:var(--ac);transform:translateY(-2px)}
+.tc .top{display:flex;align-items:center;gap:14px}
+.ava{width:56px;height:56px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:var(--serif);font-weight:900;font-size:22px;background:var(--acSoft);color:var(--ac);overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.tc h3{font-size:22px}.tc .ins{font-size:14px;color:var(--gold);font-weight:700}
+.hls{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.hls li{font-size:15px;padding-left:16px;position:relative;color:var(--ink2)}
+.hls li::before{content:"";position:absolute;left:0;top:.75em;width:6px;height:6px;border-radius:50%;background:var(--ac)}
+.tc .more{margin-top:auto;font-size:14px;font-weight:700;color:var(--ac)}
+.note{font-size:14px;color:var(--ink3);margin-top:18px}
+
+/* 가격 */
+.prices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:960px){.prices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.prices{grid-template-columns:1fr}}
+.pc{border:1px solid var(--line);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:6px;background:var(--bg)}
+.pc.hi{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pc .nm{font-weight:700}.pc .tm{font-size:14px;color:var(--ink3)}.pc.hi .tm{color:color-mix(in srgb,var(--bg) 65%,transparent)}
+.pc .won{font-family:var(--serif);font-size:30px;font-weight:900;margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc .won small{font-family:var(--sans);font-size:14px;font-weight:500}
+.pc .mo{font-size:14px;color:var(--ink2)}.pc.hi .mo{color:color-mix(in srgb,var(--bg) 72%,transparent)}
+.incl{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:26px;font-size:15px;color:var(--ink2)}
+.incl span::before{content:"✓ ";color:var(--ac);font-weight:700}
+
+/* 보너스 */
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:860px){.duo{grid-template-columns:1fr}}
+.feat{border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px}
+.feat.z{background:var(--acSoft)}
+.feat.c{background:var(--plum);color:#F6EEF8}
+.feat.c p{color:#D9CCDF}
+.feat .tag{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--gold)}
+.feat.c .tag{color:#E0B35F}
+.feat h3{font-size:26px}.feat p{font-size:16px;color:var(--ink2)}
+
+/* FAQ */
+.faq{max-width:760px}
+.faq details{border-bottom:1px solid var(--line);padding:18px 0}
+.faq summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";font-family:var(--serif);font-size:22px;color:var(--ac);line-height:1}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin-top:10px;color:var(--ink2);font-size:16px}
+
+/* 마무리 */
+.end{background:var(--plum);color:#F6EEF8;text-align:center}
+.end .wrap{padding-top:96px;padding-bottom:96px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.end h2{font-size:clamp(28px,4vw,44px);font-weight:900}
+.end p{color:#D9CCDF}
+footer{padding:28px 0 40px;font-size:13px;color:var(--ink3);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor" stroke="none"/><circle cx="17" cy="16" r="3" fill="currentColor" stroke="none"/></svg>동물원 클래식</a>
+  <nav aria-label="바로가기"><a href="#how">진행 방식</a><a href="#teachers">선생님</a><a href="#price">레슨비</a><a href="#faq">자주 묻는 질문</a></nav>
+  <a class="btn p" href="../#apply">무료 체험 신청</a>
+</div></header>
+
+<main id="top">
+<section class="hero">
+  <svg class="staff" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><g stroke="#fff" stroke-width="1.4"><line x1="0" y1="10" x2="1200" y2="10"/><line x1="0" y1="35" x2="1200" y2="35"/><line x1="0" y1="60" x2="1200" y2="60"/><line x1="0" y1="85" x2="1200" y2="85"/><line x1="0" y1="110" x2="1200" y2="110"/></g><g fill="#fff"><ellipse cx="180" cy="72" rx="11" ry="8"/><ellipse cx="320" cy="47" rx="11" ry="8"/><ellipse cx="470" cy="85" rx="11" ry="8"/><ellipse cx="640" cy="35" rx="11" ry="8"/><ellipse cx="820" cy="60" rx="11" ry="8"/><ellipse cx="990" cy="22" rx="11" ry="8"/></g></svg>
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">아파트너 입주민을 위한 1:1 방문 음악 레슨</p>
+      <h1 style="margin-top:14px">교수진급 선생님이<br><em>우리 집 피아노 앞으로</em><br>찾아갑니다</h1>
+      <p class="lead">예원·예고와 국내외 음대를 거친 선생님이 아이와 어른 모두에게 1:1로 레슨합니다. 원하는 요일과 시간을 고르면 그 시간에 방문할 수 있는 선생님이 바로 배정됩니다.</p>
+      <div class="cta"><a class="btn p" href="../#apply">첫 레슨 무료로 받아보기</a><a class="btn g" href="#teachers">선생님 먼저 보기</a></div>
+      <p class="sub">신청은 1분이면 충분합니다. 결제는 체험 레슨 후에 결정하세요.</p>
+    </div>
+    <div class="ticket" aria-label="레슨 구성 요약">
+      <small>LESSON PROGRAM</small>
+      <h3>매주 한 번, 우리 집에서</h3>
+      <dl>
+        <div><dt>레슨</dt><dd>1:1 방문 레슨 40~60분</dd></div>
+        <div><dt>악기</dt><dd>피아노 · 플루트 · 첼로</dd></div>
+        <div><dt>대상</dt><dd>유아부터 성인 · 입시</dd></div>
+        <div><dt>보너스</dt><dd>주간 Zoom 연습실 무료</dd></div>
+        <div><dt>레슨비</dt><dd>회당 7만원부터</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="blk"><div class="wrap">
+  <div class="sh"><p class="eyebrow">WHY 동물원 클래식</p><h2>좋은 선생님을 찾는 수고를 덜어 드립니다</h2></div>
+  <div class="three">
+    <div class="pr"><span class="k">01</span><h3>검증된 교수진</h3><p>해외 음대 박사·최고연주자과정, 대학 겸임교수, 예고 출강 경력의 선생님이 직접 가르칩니다. 학력과 경력은 모두 공개합니다.</p></div>
+    <div class="pr"><span class="k">02</span><h3>이동 없는 레슨</h3><p>학원까지 데려다주고 기다릴 필요가 없습니다. 선생님이 집으로 오고, 출장비는 레슨비에 포함되어 있습니다.</p></div>
+    <div class="pr"><span class="k">03</span><h3>레슨 사이에도 연결</h3><p>매주 정해진 시간에 선생님의 보너스 Zoom 연습실이 열립니다. 연습하다 막힌 부분을 다음 레슨까지 기다리지 않고 물어보세요.</p></div>
+  </div>
+</div></section>
+
+<section class="blk alt" id="how"><div class="wrap">
+  <div class="sh"><p class="eyebrow">HOW IT WORKS</p><h2>신청부터 첫 레슨까지</h2><p>모든 과정은 앱에서 진행됩니다. 전화 상담이나 시간 조율을 기다릴 필요가 없습니다.</p></div>
+  <ol class="flow">
+    <li><b>악기와 반 선택</b><span>아동·청소년·성인 취미반, 입시·심화반 중에서 고릅니다.</span></li>
+    <li><b>단지와 시간 선택</b><span>사는 단지를 입력하고, 방문 가능한 선생님의 빈 시간 중에서 고릅니다.</span></li>
+    <li><b>선생님 배정</b><span>원하는 선생님을 직접 고르거나, 그 시간에 가능한 선생님을 자동으로 배정받습니다.</span></li>
+    <li><b>무료 체험 레슨</b><span>첫 레슨은 무료입니다. 잘 맞으면 그때 정규 레슨을 시작하세요.</span></li>
+  </ol>
+</div></section>
+
+<section class="blk" id="teachers"><div class="wrap">
+  <div class="sh"><p class="eyebrow">TEACHERS</p><h2>선생님을 소개합니다</h2><p>선생님을 누르면 상세 이력과 레슨 가능 시간을 볼 수 있습니다.</p></div>
+  <div class="tgrid" id="tgrid"></div>
+  <p class="note">선생님은 계속 모시고 있습니다. 바이올린 등 다른 악기는 곧 추가됩니다.</p>
+</div></section>
+
+<section class="blk alt" id="price"><div class="wrap">
+  <div class="sh"><p class="eyebrow">TUITION</p><h2>레슨비</h2><p>월 4회 등록 시 5% 할인된 금액입니다. 방문 출장비가 포함되어 있고 추가 비용은 없습니다.</p></div>
+  <div class="prices">
+    <div class="pc"><span class="nm">아동 취미반</span><span class="tm">40분 · 유아~초등</span><span class="won">7만원<small> /회</small></span><span class="mo">월 4회 266,000원</span></div>
+    <div class="pc"><span class="nm">청소년 취미반</span><span class="tm">50분 · 중·고등</span><span class="won">8.5만원<small> /회</small></span><span class="mo">월 4회 323,000원</span></div>
+    <div class="pc"><span class="nm">성인 취미반</span><span class="tm">50분 · 입문~중급</span><span class="won">9만원<small> /회</small></span><span class="mo">월 4회 342,000원</span></div>
+    <div class="pc hi"><span class="nm">입시·심화반</span><span class="tm">60분 · 예중·예고·음대 준비</span><span class="won">13만원<small> /회</small></span><span class="mo">월 4회 494,000원</span></div>
+  </div>
+  <div class="incl"><span>첫 레슨 무료 체험</span><span>방문 출장비 포함</span><span>주간 보너스 Zoom 무료</span><span>24시간 전 취소 시 보강</span></div>
+</div></section>
+
+<section class="blk"><div class="wrap">
+  <div class="sh"><p class="eyebrow">BONUS</p><h2>레슨 밖에서도 음악이 이어지도록</h2></div>
+  <div class="duo">
+    <div class="feat z"><span class="tag">매주 · 무료</span><h3>보너스 Zoom 연습실</h3><p>선생님마다 매주 정해진 요일과 시간에 온라인 연습실을 엽니다. 수강생이면 누구나 들어와 연습한 곡을 들려주고 질문할 수 있습니다. 앱의 「내 레슨」에서 입장 버튼이 열립니다.</p></div>
+    <div class="feat c"><span class="tag">분기마다</span><h3>동물원 음악회</h3><p>연습한 곡을 가족과 이웃 앞에서 연주하는 작은 발표회입니다. 무대 경험은 아이에게 가장 큰 연습 동기가 됩니다. 가족과 이웃은 관람 신청으로 함께할 수 있습니다.</p></div>
+  </div>
+</div></section>
+
+<section class="blk alt" id="faq"><div class="wrap">
+  <div class="sh"><p class="eyebrow">FAQ</p><h2>자주 묻는 질문</h2></div>
+  <div class="faq">
+    <details><summary>어느 지역까지 방문하나요?</summary><p>선생님마다 방문 가능한 권역이 정해져 있습니다. 신청할 때 단지를 입력하면 그 단지에 방문할 수 있는 선생님과 시간만 보입니다. 지금은 일부 아파트너 단지에서 먼저 시작합니다.</p></details>
+    <details><summary>집에 악기가 있어야 하나요?</summary><p>네, 방문 레슨이므로 집에 있는 악기로 레슨합니다. 플루트·첼로 등 처음 악기를 장만하는 경우에는 체험 레슨 때 선생님께 상담받으세요.</p></details>
+    <details><summary>선생님을 직접 고를 수 있나요?</summary><p>네. 「선생님 소개」에서 이력을 보고 고르거나, 원하는 시간만 고르고 자동 배정을 받을 수 있습니다.</p></details>
+    <details><summary>레슨을 빠지면 어떻게 되나요?</summary><p>레슨 24시간 전까지 취소하면 다른 날로 보강합니다. 당일 취소나 불참은 1회 레슨으로 차감됩니다.</p></details>
+    <details><summary>아이 레슨은 보호자가 같이 있어야 하나요?</summary><p>아동 레슨은 보호자가 집에 계신 상태에서 진행하는 것을 원칙으로 합니다. 레슨은 녹화하지 않습니다.</p></details>
+    <details><summary>보너스 Zoom은 꼭 참여해야 하나요?</summary><p>아니요. 수강생이면 무료로 참여할 수 있는 선택 프로그램입니다. 방문 레슨만 받으셔도 됩니다.</p></details>
+  </div>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <p class="eyebrow" style="color:#E0B35F">FIRST LESSON FREE</p>
+  <h2>첫 레슨은 무료입니다</h2>
+  <p>선생님과 아이가 잘 맞는지 먼저 확인해 보세요.</p>
+  <a class="btn p" href="../#apply" style="margin-top:8px">무료 체험 신청하기</a>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>동물원 클래식(가칭) · 아파트너 입주민 1:1 방문 음악 레슨</span><a href="../">레슨 앱 열기</a></div></footer>
+
+<script src="../config.js"></script>
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const FALLBACK = [
+    { name: "이선미", instruments: ["피아노"], intro: "USC 박사 | 인디애나 음대 석사 | 한양대 겸임교수" },
+    { name: "김이슬", instruments: ["플루트"], intro: "샌프란시스코 음악원 최고연주자과정(AD) | USC 전문연주자과정(G.C) | 한국플루트협회 이사" },
+    { name: "우미영", instruments: ["첼로"], intro: "인디애나 대학교 석사·전문연주자과정 | 이화여대 관현악과 수석 졸업 | 인천예고·안양예고 출강" }
+  ];
+  const card = (t) => {
+    const hl = String(t.intro || "").split("|").map((x) => x.trim()).filter(Boolean).slice(0, 3);
+    const photo = /^https:\/\//.test(t.photo_url || "") ? `<img src="${esc(t.photo_url)}" alt="">` : esc(String(t.name || "").slice(0, 1));
+    const tag = t.id ? "a" : "div";
+    return `<${tag} class="tc"${t.id ? ` href="../#t/${esc(t.id)}"` : ""}>
+      <div class="top"><span class="ava">${photo}</span><div><h3>${esc(t.name)}</h3><span class="ins">${esc((t.instruments || []).join(" · "))}</span></div></div>
+      <ul class="hls">${hl.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${t.id ? `<span class="more">이력과 레슨 시간 보기 →</span>` : ""}</${tag}>`;
+  };
+  const draw = (list) => { document.getElementById("tgrid").innerHTML = list.map(card).join(""); };
+  draw(FALLBACK);
+  const C = window.APP_CONFIG;
+  if (!C || !C.SUPABASE_URL) return;
+  fetch(C.SUPABASE_URL + "/rest/v1/rpc/api_teachers_public", {
+    method: "POST", headers: { apikey: C.SUPABASE_KEY, "Content-Type": "application/json" }, body: "{}"
+  }).then((r) => r.ok ? r.json() : null).then((list) => {
+    if (Array.isArray(list) && list.length) draw(list.filter((t) => !/데모/.test(t.name || "")));
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
