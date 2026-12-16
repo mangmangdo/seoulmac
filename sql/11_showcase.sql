@@ -1,7 +1,7 @@
 -- =====================================================================
--- 동물원 클래식 — 강사 찾기(공개 프로필) + 동물원 음악회(수강생 발표회)
+-- MAC Seoul — 강사 찾기(공개 프로필) + 정기 연주회(수강생 발표회)
 --   Lessonface처럼: 강사 목록 → 강사 프로필 → 「이 강사로 신청」
---   동물원 음악회: 온라인(Zoom)·대면 발표회. 수강생은 연주 신청, 누구나 관람 신청
+--   정기 연주회: 온라인(Zoom)·대면 발표회. 수강생은 연주 신청, 누구나 관람 신청
 -- Supabase SQL Editor 새 창에 이 파일만 붙여넣고 Run. 여러 번 실행해도 안전합니다.
 -- (01~06, 08, 10 실행 후)
 -- =====================================================================
@@ -41,7 +41,7 @@ alter table concert_entry enable row level security;
 
 -- 예시 음악회 1건 (음악회가 하나도 없을 때만)
 insert into concert (title, description, kind, starts_at, duration_min, performer_cap, audience_cap)
-select '제1회 동물원 음악회 (예시)',
+select '제1회 정기 연주회 (예시)',
        '수강생 누구나 한 곡씩 연주하는 온라인 발표회입니다. 가족·이웃은 관람 신청 후 Zoom으로 함께 볼 수 있습니다.',
        'online', (date_trunc('day', (now() + interval '30 days') at time zone 'Asia/Seoul') + interval '10 hours') at time zone 'Asia/Seoul', 90, 12, 50
 where not exists (select 1 from concert);
@@ -124,7 +124,7 @@ language sql stable security definer set search_path = public as $$
   where r.id = p_teacher
 $$;
 
--- ---------- 동물원 음악회 ----------
+-- ---------- 정기 연주회 ----------
 create or replace function _concert_json(c concert, p_admin boolean) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(

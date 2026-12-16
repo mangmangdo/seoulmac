@@ -1,4 +1,4 @@
--- CI 전용: 강사 찾기·동물원 음악회 테스트. 01~06, 08, 10, 11 적용 후 실행. 끝에서 ROLLBACK.
+-- CI 전용: 강사 찾기·정기 연주회 테스트. 01~06, 08, 10, 11 적용 후 실행. 끝에서 ROLLBACK.
 \set ON_ERROR_STOP 1
 begin;
 insert into auth.users values
