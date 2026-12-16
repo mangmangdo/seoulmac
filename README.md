@@ -2,8 +2,8 @@
 
 아파트너 입주민 대상 1:1 방문 음악 레슨(주간 보너스 Zoom 포함)의 **신청 → 강사 자동 배정 → 시간 예약**을 운영자 개입 없이 처리하는 웹사이트입니다.
 
-- **수강 앱**: https://mangmangdo.github.io/music4ever/
-- **홍보 페이지**: https://mangmangdo.github.io/music4ever/intro/
+- **수강 앱**: https://mangmangdo.github.io/seoulmac/
+- **홍보 페이지**: https://mangmangdo.github.io/seoulmac/intro/
 - **인스타그램**: [@seoul.mac](https://www.instagram.com/seoul.mac/)
 
 - **화면**: GitHub Pages (무료 호스팅, `https://아이디.github.io/저장소이름/`)
