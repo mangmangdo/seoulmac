@@ -150,9 +150,21 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 
 .igl{margin-top:22px;font-family:var(--sans);font-size:15px}.igl a{color:var(--gold2)}
 footer a{color:var(--ink2)}
 footer .en{font-size:15px;color:var(--ink2)}
+
+/* 도입 영상 */
+.splash{position:fixed;inset:0;z-index:100;background:#05080F;display:grid;place-items:center;transition:opacity .9s ease}
+.splash.out{opacity:0;pointer-events:none}
+.splash video{width:100%;height:100%;object-fit:cover}
+.splash .ctl{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:10px}
+.splash button{font:500 13.5px/1 var(--sans);letter-spacing:.04em;color:#EFE7D6;background:rgba(20,35,63,.55);border:1px solid rgba(201,168,106,.6);padding:11px 16px;cursor:pointer;backdrop-filter:blur(6px)}
+.splash button:hover{background:rgba(201,168,106,.25)}
 </style>
 </head>
 <body>
+<div class="splash" id="splash" aria-label="도입 영상">
+  <video id="sv" src="media/intro.mp4" poster="media/poster.jpg" muted playsinline autoplay preload="auto"></video>
+  <div class="ctl"><button type="button" id="sSnd">♪ 소리 켜기</button><button type="button" id="sSkip">건너뛰기 →</button></div>
+</div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -184,7 +196,7 @@ footer .en{font-size:15px;color:var(--ink2)}
 <section class="hero"><div class="wrap">
   <svg class="crest" viewBox="0 0 120 140" role="img" aria-label="뮤지컬 아츠 센터 문장"><use href="#crest"/></svg>
   <p class="est sc">established mmxxvi</p>
-  <h1><span class="l1">Musical <em>Arts</em> Center</span><span class="l2">Seoul</span></h1>
+  <h1><span class="l1">Musical Arts Center</span><span class="l2">Seoul</span></h1>
   <p class="kr">뮤지컬 아츠 센터 서울</p>
   <div class="orn" aria-hidden="true"><i></i></div>
   <p class="lead">해외 음대 박사·석사 교수진이 댁으로 찾아가<br>한 학생만을 위한 수업을 합니다.</p>
@@ -269,6 +281,21 @@ footer .en{font-size:15px;color:var(--ink2)}
 
 <script src="../config.js"></script>
 <script>
+(() => {
+  const sp = document.getElementById("splash"), v = document.getElementById("sv");
+  let seen = false; try { seen = sessionStorage.getItem("mac.splash") === "1"; } catch (e) {}
+  const close = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); try { sessionStorage.setItem("mac.splash", "1"); } catch (e) {} setTimeout(() => { v.pause(); sp.remove(); }, 950); };
+  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.remove(); return; }
+  document.documentElement.style.overflow = "hidden";
+  const unlock = () => { document.documentElement.style.overflow = ""; };
+  v.addEventListener("ended", () => { setTimeout(() => { close(); unlock(); }, 600); });
+  v.addEventListener("error", () => { close(); unlock(); });
+  document.getElementById("sSkip").onclick = () => { close(); unlock(); };
+  document.getElementById("sSnd").onclick = (e) => { v.muted = !v.muted; if (!v.muted && v.currentTime > 9.5) v.currentTime = 0; v.play().catch(() => {}); e.target.textContent = v.muted ? "♪ 소리 켜기" : "♪ 소리 끄기"; };
+  v.play().catch(() => {});
+  setTimeout(() => { if (v.paused && v.currentTime === 0) { close(); unlock(); } }, 4000);
+})();
+
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DEPT = { "피아노": "Faculty of Piano", "플루트": "Faculty of Flute", "첼로": "Faculty of Cello", "바이올린": "Faculty of Violin", "비올라": "Faculty of Viola", "클라리넷": "Faculty of Clarinet" };
