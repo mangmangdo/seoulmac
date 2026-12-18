@@ -6,15 +6,16 @@
 <title>Musical Arts Center</title>
 <meta name="description" content="아파트너 입주민 1:1 방문 음악 레슨 — 원하는 시간을 고르면 방문 가능한 선생님이 바로 배정됩니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
-/* 레슨실 주간 시간표 — 흰 바탕, 짙은 자두색 잉크, 바이올렛 강조, 악보 금색 보조 */
+/* 소개 페이지(intro)와 같은 브랜드 팔레트: 네이비 잉크, 버건디 강조, 금색 보조. 영문은 EB Garamond, 한글은 명조
+   영감: 페르메이르 「진주 귀고리를 한 소녀」(c.1665, 공공 도메인)의 짙은 남색과 따뜻한 상아색 대비 — 색 원리만 참고 */
 :root{color-scheme:light dark;
- --bg:light-dark(#FFFFFF,#141016);--bg2:light-dark(#F6F3F7,#1E1822);--bg3:light-dark(#ECE6EF,#2A2230);
- --ink:light-dark(#241A28,#F1EBF3);--ink2:light-dark(#5A4F60,#C3B8C8);--ink3:light-dark(#7D7283,#968B9C);
- --line:light-dark(#E2DAE6,#372E3D);--ac:light-dark(#6B3A86,#C7A0DE);--acInk:light-dark(#FFFFFF,#1A1220);--acSoft:light-dark(#F1E7F6,#2F2338);
- --gold:light-dark(#94651A,#E0B35F);--ok:light-dark(#257048,#72CC99);--warn:light-dark(#9C5A0C,#F0B062);--bad:light-dark(#AE3328,#F08A7E);--info:light-dark(#295A9A,#8DB4EC);
- --serif:'Noto Serif KR',Georgia,serif;--sans:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
+ --bg:light-dark(#FFFFFF,#12151C);--bg2:light-dark(#F7F2E7,#1A1F29);--bg3:light-dark(#EFE7D6,#252B37);
+ --ink:light-dark(#14233F,#EEE9DF);--ink2:light-dark(#43474F,#C4BFB5);--ink3:light-dark(#6B675F,#9A958C);
+ --line:light-dark(#E3DBCB,#323947);--ac:light-dark(#7A1F2B,#E7A3AC);--acInk:light-dark(#FFFFFF,#1A1014);--acSoft:light-dark(#F6EAEA,#3A2328);
+ --gold:light-dark(#86652E,#D9B877);--ok:light-dark(#257048,#72CC99);--warn:light-dark(#9C5A0C,#F0B062);--bad:light-dark(#AE3328,#F08A7E);--info:light-dark(#295A9A,#8DB4EC);
+ --serif:'EB Garamond','Noto Serif KR',Georgia,serif;--sans:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
@@ -26,8 +27,8 @@ p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
 
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .top-in{max-width:1240px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px 16px;align-items:center;flex-wrap:wrap}
-.brand{margin-right:auto;display:flex;align-items:baseline;gap:10px;text-decoration:none;color:inherit}
-.brand b{font-family:var(--serif);font-size:19px}.brand span{font-size:13px;color:var(--ink3)}
+.brand{margin-right:auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;text-decoration:none;color:inherit}
+.brand b{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:.01em;white-space:nowrap}.brand span{font-size:13px;color:var(--ink3)}
 .acct{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2)}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;width:100%}
 .tabs a{flex:none;padding:8px 13px;border-radius:999px;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500;min-height:40px;display:inline-flex;align-items:center}
