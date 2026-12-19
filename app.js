@@ -1010,7 +1010,8 @@ async function loadMe() { if (!session) { me = { logged_in: false, is_admin: fal
 (async function start() {
   $("#siteName").textContent = CFG.SITE_NAME || "Musical Arts Center";
   document.title = CFG.SITE_NAME || document.title;
-  $("#foot").textContent = CFG.CONTACT || "";
+  // 자리표시용 번호(010-0000-0000)는 신뢰를 깎으므로 실제 번호가 들어오기 전엔 숨김
+  $("#foot").textContent = /0000-0000/.test(CFG.CONTACT || "") ? "" : (CFG.CONTACT || "");
   captureRedirect();
   if (!CONFIGURED) return render();
   try { [catalog] = await Promise.all([rpc("api_catalog"), loadMe()]); }
