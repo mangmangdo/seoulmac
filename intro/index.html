@@ -215,12 +215,16 @@ footer .en{font-size:15px;color:var(--ink2)}
 .splash .ctl{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:10px}
 .splash button{font:500 13.5px/1 var(--sans);letter-spacing:.04em;color:#EFE7D6;background:rgba(20,35,63,.55);border:1px solid rgba(201,168,106,.6);padding:11px 16px;cursor:pointer;backdrop-filter:blur(6px)}
 .splash button:hover{background:rgba(201,168,106,.25)}
+.splash .hint{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:max(22px,env(safe-area-inset-bottom,0px));margin:0;font:400 12.5px/1.3 var(--sans);color:#EFE7D6;letter-spacing:.02em;background:rgba(5,8,15,.6);padding:7px 11px;border:1px solid rgba(201,168,106,.35)}
+.splash video{cursor:pointer}
+@media(max-width:420px){.splash .hint{bottom:auto;top:max(18px,env(safe-area-inset-top,0px))}}
 </style>
 </head>
 <body>
 <div class="splash" id="splash" aria-label="도입 영상">
   <video id="sv" src="media/intro.mp4" poster="media/poster.jpg" muted playsinline autoplay preload="auto"></video>
   <div class="ctl"><button type="button" id="sSnd">♪ 소리 켜기</button><button type="button" id="sSkip">건너뛰기 →</button></div>
+  <p class="hint">화면을 누르면 바로 넘어가요</p>
 </div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -408,14 +412,21 @@ footer .en{font-size:15px;color:var(--ink2)}
 <script>
 (() => {
   const sp = document.getElementById("splash"), v = document.getElementById("sv");
-  let seen = false; try { seen = sessionStorage.getItem("mac.splash") === "1"; } catch (e) {}
-  const close = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); try { sessionStorage.setItem("mac.splash", "1"); } catch (e) {} setTimeout(() => { v.pause(); sp.remove(); }, 950); };
+  // 한 번 본 사람은 7일 동안 도입 영상을 건너뜀(같은 탭이 아니어도). 주소 끝에 ?intro 를 붙이면 다시 볼 수 있음.
+  const KEY = "mac.splash.at", WEEK = 7 * 24 * 3600 * 1000;
+  let seen = false;
+  try { seen = sessionStorage.getItem("mac.splash") === "1" || Date.now() - Number(localStorage.getItem(KEY) || 0) < WEEK; } catch (e) {}
+  if (/[?&]intro\b/.test(location.search)) seen = false;
+  const close = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); try { sessionStorage.setItem("mac.splash", "1"); localStorage.setItem(KEY, String(Date.now())); } catch (e) {} setTimeout(() => { v.pause(); sp.remove(); }, 950); };
   if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.remove(); return; }
   document.documentElement.style.overflow = "hidden";
   const unlock = () => { document.documentElement.style.overflow = ""; };
   v.addEventListener("ended", () => { setTimeout(() => { close(); unlock(); }, 600); });
   v.addEventListener("error", () => { close(); unlock(); });
   document.getElementById("sSkip").onclick = () => { close(); unlock(); };
+  // 버튼을 못 찾아도 영상 아무 곳이나 누르거나 Esc 키로 넘길 수 있게
+  v.addEventListener("click", () => { close(); unlock(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { close(); unlock(); } });
   document.getElementById("sSnd").onclick = (e) => { v.muted = !v.muted; if (!v.muted && v.currentTime > 9.5) v.currentTime = 0; v.play().catch(() => {}); e.target.textContent = v.muted ? "♪ 소리 켜기" : "♪ 소리 끄기"; };
   v.play().catch(() => {});
   setTimeout(() => { if (v.paused && v.currentTime === 0) { close(); unlock(); } }, 4000);
