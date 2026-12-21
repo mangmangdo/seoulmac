@@ -253,7 +253,7 @@ function vApply() {
     <div class="g2"><label class="field" id="x-phone"><span>연락처</span><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="${esc(form.phone)}"><span class="err" id="e-phone"></span></label>
      </div>
     <label class="field"><span>강사에게 전할 말 (선택)</span><textarea id="note" placeholder="예: 체르니 30 진도 중이에요.">${esc(form.note)}</textarea></label>
-    <label class="check"><input type="checkbox" id="trial" ${form.trial ? "checked" : ""}><span><b>무료 체험레슨 1회</b>를 먼저 받을게요 (배정된 시간에 진행)</span></label>
+    <label class="check"><input type="checkbox" id="trial" ${form.trial ? "checked" : ""}><span><b>체험레슨 1회</b>를 먼저 받을게요 (배정된 시간에 진행 · 실비, 정규 등록 시 차감)</span></label>
     <div class="consent"><b>개인정보 수집·이용 안내</b><br>수집 항목: 수강생·보호자 이름, 연락처, 단지·동, 레슨 시간, 로그인 이메일 / 목적: 강사 배정 및 레슨 안내 / 보관: 수강 종료 후 1년 (운영 방침에 맞게 확정 필요)</div>
     <label class="check" id="x-consent"><input type="checkbox" id="consent" ${form.consent ? "checked" : ""}><span>개인정보 수집·이용에 동의합니다. (필수)</span></label><span class="err" id="e-consent"></span>
     <label class="check" id="x-gConsent" ${form.classId === "kid" ? "" : "hidden"}><input type="checkbox" id="gConsent" ${form.gConsent ? "checked" : ""}><span>만 14세 미만 수강생의 법정대리인으로서 동의합니다. (필수)</span></label><span class="err" id="e-gConsent"></span>
@@ -262,7 +262,7 @@ function vApply() {
   <aside class="sum" aria-label="신청 요약"><h3>신청 요약</h3><dl id="sumRows"></dl><div id="assign"></div>
    <div class="total"><div class="s" id="sumL"></div><div class="a num" id="sumA"></div><div class="s num" id="sumS"></div></div>
    <button class="btn p" type="submit" id="go">${session ? "신청하고 시간 확정하기" : "로그인하고 신청하기"}</button>
-   <p class="note">결제는 체험레슨 후 안내드립니다. 지금은 비용이 청구되지 않습니다.</p></aside>
+   <p class="note">체험비와 결제 방법은 배정 후 안내드립니다. 신청 단계에서는 비용이 청구되지 않습니다.</p></aside>
   </form>`;
   fixMode(); payOpts(); modeOpts(); summary(); bindApply(); loadTeachers();
 }
@@ -442,7 +442,7 @@ function vDone() {
   <p class="num"><b>${esc(a.title)} — ${won(a.amount)}</b></p>
   ${a.lesson_mode === "visit" ? `<p>방문 레슨: 선생님이 <b>${esc(form.complex)} ${esc(form.dong)}</b>으로 찾아갑니다.${bonusText(a.bonus?.codes) ? ` 매주 <b>${esc(bonusText(a.bonus.codes, a.bonus.minutes))}</b>에는 선생님의 보너스 Zoom에 무료로 들어올 수 있어요.` : ""}</p>` : ""}
   ${a.offline_per_month ? `<p>대면 레슨: 매월 ${a.offline_per_month === 2 ? "첫째·셋째" : "첫째"} 주 레슨은 <b>${esc(a.venue?.name || "")}</b>에서 직접 만납니다. <span class="note">${esc(a.venue?.address || "")}</span></p>` : ""}
-  <p class="note">${a.status === "trial" ? "첫 레슨은 무료 체험레슨으로 진행됩니다. " : ""}${a.lesson_mode === "visit" ? "보너스 Zoom은 시작 10분 전부터 ‘내 레슨’에서 입장 버튼이 열립니다." : "온라인 레슨은 시작 10분 전부터 ‘내 레슨’에서 「레슨 입장」 버튼으로 Zoom에 들어갈 수 있습니다."}</p>
+  <p class="note">${a.status === "trial" ? "첫 레슨은 체험레슨으로 진행됩니다. 체험비(실비)는 정규 등록 시 차감됩니다. " : ""}${a.lesson_mode === "visit" ? "보너스 Zoom은 시작 10분 전부터 ‘내 레슨’에서 입장 버튼이 열립니다." : "온라인 레슨은 시작 10분 전부터 ‘내 레슨’에서 「레슨 입장」 버튼으로 Zoom에 들어갈 수 있습니다."}</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn p" href="#my">내 레슨 보기</a><button class="btn g" id="again" type="button">다른 수강생 신청</button></div></section>`;
   $("#again").onclick = () => { lastDone = null; render(); };
 }
@@ -854,7 +854,7 @@ async function vTProfile() {
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
     <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">월 ${p4.monthly_count}회</th></tr></thead><tbody>
     ${catalog.classes.map((c) => `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(c.unit_price * p4.monthly_count * (1 - p4.discount))}</td></tr>`).join("")}</tbody></table></div>
-    <p class="note">방문 레슨 기준이며 출장비가 포함된 금액입니다. 첫 레슨은 무료 체험이고, 수강생은 선생님의 보너스 Zoom에 무료로 참여할 수 있습니다.</p></div>
+    <p class="note">방문 레슨 기준이며 출장비가 포함된 금액입니다. 첫 레슨은 체험레슨(실비, 정규 등록 시 차감)이고, 수강생은 선생님의 보너스 Zoom에 무료로 참여할 수 있습니다.</p></div>
    <div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
     ${free.size || half.size ? grid((k) => `<div class="cell ${free.has(k) ? "open" : half.has(k) ? "half" : ""}">${free.has(k) ? "가능" : half.has(k) ? "격주만" : ""}</div>`, "pgv")
       : `<div class="gempty"><b>지금은 빈 시간이 없습니다</b><span>대기 문의는 운영팀으로 연락해 주세요.</span></div>`}
