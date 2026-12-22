@@ -52,7 +52,7 @@ main{max-width:1240px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-ri
 footer{max-width:1240px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));color:var(--ink3);font-size:13px;border-top:1px solid var(--line)}
 .hero{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
 .hero small{font-size:13px;font-weight:700;color:var(--gold)}
-.hero h1{font-size:clamp(28px,4vw,40px);line-height:1.1}
+.hero h1{font-size:clamp(28px,4vw,40px);line-height:1.15;word-break:keep-all}
 .hero p{color:var(--ink2);max-width:66ch}
 .banner{padding:12px 14px;border-radius:10px;background:var(--bg2);color:var(--ink2);font-size:14px;margin-bottom:20px}
 .banner b{color:var(--ink)}.banner.bad{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--ink)}
@@ -103,6 +103,20 @@ textarea{min-height:76px;resize:vertical}
 .note{font-size:13px;color:var(--ink3)}
 .assign{border-radius:10px;padding:12px 14px;background:var(--acSoft);font-size:14px}
 .assign b{display:block;font-size:16px}
+
+/* 체험 신청: 정규 결제 방식은 접어 두고, 모바일 하단에 '다음 할 일' 하나만 */
+.is-trial .regonly,.apply:not(.is-trial) .trialonly{display:none}
+.pay{margin-top:14px;border-top:1px solid var(--line)}
+.pay summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:500;color:var(--ink2);list-style:none}
+.pay summary::-webkit-details-marker{display:none}
+.pay summary::after{content:"+";margin-left:auto;padding-left:12px;color:var(--gold);font-size:18px}.pay[open] summary::after{content:"−"}
+.pay #payFor{margin-bottom:10px}
+.mbar{display:none}
+@media(max-width:940px){
+ .mbar{position:fixed;inset:auto 0 0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+ .mbar.off{display:none}.mbar span{font-size:13px;color:var(--ink3);line-height:1.4}.mbar b{display:block;font-size:14px;color:var(--ink)}
+ html:has(.mbar){scroll-padding-bottom:90px}.step{scroll-margin-top:190px}
+}
 
 .gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .grid{display:grid;grid-template-columns:56px repeat(7,minmax(62px,1fr));min-width:520px}
@@ -204,6 +218,6 @@ td.num,td .num{white-space:nowrap}
 <footer id="foot"></footer>
 <div class="toast" id="toast" hidden role="status"></div>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
