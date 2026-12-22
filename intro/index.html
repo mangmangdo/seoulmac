@@ -38,9 +38,6 @@ p{margin:0;text-wrap:pretty}a{color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 28px;font:500 15px/1 var(--sans);letter-spacing:.04em;text-decoration:none;border:1px solid var(--navy);transition:background .15s,color .15s}
 .btn.p{background:var(--navy);color:var(--paper)}.btn.p:hover{background:var(--navy2)}
 .btn.o{color:var(--navy)}.btn.o:hover{background:var(--navy);color:var(--paper)}
-.orn{display:flex;align-items:center;gap:14px;color:var(--gold);justify-content:center}
-.orn::before,.orn::after{content:"";height:1px;width:72px;background:currentColor}
-.orn i{width:7px;height:7px;transform:rotate(45deg);border:1px solid currentColor}
 
 .util{background:var(--navy);color:#CFC6B2;font-size:12.5px;font-family:var(--sans)}
 .util .wrap{display:flex;justify-content:space-between;gap:12px;min-height:34px;align-items:center}
@@ -60,18 +57,39 @@ p{margin:0;text-wrap:pretty}a{color:inherit}
 .nav nav.r .btn{min-height:40px;padding:8px 16px;font-size:13.5px;color:var(--paper);white-space:nowrap}
 @media(max-width:520px){.mark b{font-size:16px}.mark svg{width:30px;height:35px}.mark{gap:8px}.nav nav.r .btn{padding:8px 12px;font-size:13px}}
 
-.hero{text-align:center;padding:clamp(56px,8vw,96px) 0 clamp(64px,8vw,104px);background:radial-gradient(ellipse at 50% 0%,rgba(168,132,74,.12),transparent 60%),var(--paper)}
-.hero .crest{width:clamp(108px,12vw,144px);height:auto;display:block;margin:0 auto 26px}
-.hero .est{font-size:15px;color:var(--crimson)}
-.hero h1{font-family:var(--en);font-weight:500;font-size:clamp(30px,7.4vw,84px);line-height:1.05;margin-top:14px}
-.hero h1 em{font-style:italic;font-weight:400}
-.hero h1 .l1{display:block;white-space:nowrap}
-.hero h1 .l2{display:block;font-size:.62em;letter-spacing:.32em;margin-top:.18em;padding-left:.32em;color:var(--crimson)}
-.hero .kr{font-size:clamp(16px,1.8vw,19px);letter-spacing:.35em;color:var(--ink2);margin-top:16px}
-.hero .orn{margin:28px 0}
-.hero .lead{font-size:clamp(18px,2vw,22px);max-width:30em;margin:0 auto}
-.hero .cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
-.hero .motto{margin-top:30px;font-family:var(--en);font-style:italic;color:var(--ink3);font-size:17px}
+.hero{background:var(--navy);color:#F3ECDD;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);min-height:min(calc(100svh - 111px),820px)}
+.hero .txt{display:flex;flex-direction:column;justify-content:center;padding:48px clamp(28px,4vw,64px) 48px max(var(--px),calc((100vw - var(--w))/2 + var(--px)))}
+.hero h1{font-family:var(--en);font-weight:500;font-size:clamp(50px,6.7vw,96px);line-height:.92;letter-spacing:-.022em}
+.hero h1 span{display:block;white-space:nowrap}
+.hero .lead{font-size:clamp(17px,1.5vw,20px);line-height:1.7;margin-top:clamp(22px,3vw,38px)}
+.hero .kr{font:400 14.5px/1.6 var(--sans);color:#B9BCC4;margin-top:10px}
+.hero .kr span{display:inline-block}.hero .kr span+span::before{content:"· "}
+@media(max-width:480px),(min-width:821px) and (max-width:1000px){.hero .kr span{display:block}.hero .kr span+span::before{content:none}}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;margin-top:clamp(24px,3vw,38px)}
+.hero .btn{background:#F3ECDD;border-color:#F3ECDD;color:var(--navy)}.hero .btn:hover{background:#fff}
+.hero .cta a:not(.btn){font:500 15px/1 var(--sans);padding:16px 0;text-underline-offset:6px;text-decoration-thickness:1px}
+.hero :focus-visible{outline-color:#F3ECDD}
+.art{display:grid;grid-template-columns:1fr .8fr 1.5fr;position:relative;min-height:0}
+.pn{display:block;width:100%;height:100%;position:absolute;inset:0}
+.art>div{position:relative;overflow:hidden}
+.art .bow{display:none}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.art{order:-1;height:clamp(230px,39svh,400px)}.hero .txt{padding:30px var(--px) 44px}.hero h1{font-size:clamp(46px,14.2vw,84px)}}
+@media(max-width:380px){.hero .lead{font-size:16px}}
+
+/* 도입 장면: 피아노 → 플루트 → 첼로가 화면을 채운 뒤 첫 화면의 그림 자리로 접힌다 */
+.stage{display:none}
+.play .stage{display:block;position:fixed;inset:0;z-index:100;cursor:pointer;transition:opacity .25s}
+.play .stage:not(.go){background:#F3ECDD}
+.stage.out{opacity:0;pointer-events:none}
+.stage .pn{position:absolute;inset:auto;left:0;top:0}
+.stage button{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:2;min-height:44px;padding:0 16px;border:0;background:#14233F;color:#F3ECDD;font:500 14px/1 var(--sans);cursor:pointer;transition:opacity .2s}
+.stage.fold button{opacity:0}
+.cup{transform-box:fill-box;transform-origin:center}
+.hit .cup{animation:cup .42s calc(var(--i)*85ms) both}
+@keyframes cup{0%,100%{transform:none}35%{transform:translate(5px,8px) scale(.965)}}
+.hit .kd{animation:kd .5s both}
+@keyframes kd{0%,30%{opacity:0}45%,100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.hit .cup,.hit .kd{animation:none}}
 
 .facts{background:var(--navy);color:#EFE7D6}
 .facts .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
@@ -208,24 +226,19 @@ footer .en{font-size:15px;color:var(--ink2)}
 .vet li b::before{content:counter(v) ". ";color:var(--gold)}
 .vet li b{font-size:17px}.vet li span{font-size:15px;color:var(--ink2)}
 @media(max-width:900px){.vet ol{grid-template-columns:1fr 1fr}}@media(max-width:560px){.vet ol{grid-template-columns:1fr}}
-/* 도입 영상 */
-.splash{position:fixed;inset:0;z-index:100;background:#05080F;display:grid;place-items:center;transition:opacity .9s ease}
-.splash.out{opacity:0;pointer-events:none}
-.splash video{width:100%;height:100%;object-fit:cover}
-.splash .ctl{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:10px}
-.splash button{font:500 13.5px/1 var(--sans);letter-spacing:.04em;color:#EFE7D6;background:rgba(20,35,63,.55);border:1px solid rgba(201,168,106,.6);padding:11px 16px;cursor:pointer;backdrop-filter:blur(6px)}
-.splash button:hover{background:rgba(201,168,106,.25)}
-.splash .hint{position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:max(22px,env(safe-area-inset-bottom,0px));margin:0;font:400 12.5px/1.3 var(--sans);color:#EFE7D6;letter-spacing:.02em;background:rgba(5,8,15,.6);padding:7px 11px;border:1px solid rgba(201,168,106,.35)}
-.splash video{cursor:pointer}
-@media(max-width:420px){.splash .hint{bottom:auto;top:max(18px,env(safe-area-inset-top,0px))}}
 </style>
+<script>
+// 한 번 본 사람은 7일 동안 도입 장면을 건너뜀. 주소 끝에 ?intro 를 붙이면 다시 볼 수 있음.
+(() => {
+  let at = 0;
+  try { at = Number(localStorage.getItem("mac.splash.at") || 0); } catch (e) {}
+  const again = /[?&]intro\b/.test(location.search), seen = Date.now() - at < 7 * 24 * 3600 * 1000;
+  if ((again || !seen) && !location.hash && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("play");
+})();
+</script>
 </head>
 <body>
-<div class="splash" id="splash" aria-label="도입 영상">
-  <video id="sv" src="media/intro.mp4" poster="media/poster.jpg" muted playsinline autoplay preload="auto"></video>
-  <div class="ctl"><button type="button" id="sSnd">♪ 소리 켜기</button><button type="button" id="sSkip">건너뛰기 →</button></div>
-  <p class="hint">화면을 누르면 바로 넘어가요</p>
-</div>
+<div class="stage" id="stage"><button type="button">건너뛰기</button></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -254,15 +267,78 @@ footer .en{font-size:15px;color:var(--ink2)}
 </div></header>
 
 <main id="top">
-<section class="hero"><div class="wrap">
-  <svg class="crest" viewBox="0 0 120 140" role="img" aria-label="뮤지컬 아츠 센터 문장"><use href="#crest"/></svg>
-  <p class="est sc">established mmxxvi</p>
-  <h1><span class="l1">Musical Arts Center</span><span class="l2">Seoul</span></h1>
-  <p class="kr">뮤지컬 아츠 센터 서울 · 교수진 1:1 방문 음악 레슨</p>
-  <div class="orn" aria-hidden="true"><i></i></div>
-  <p class="lead">해외 음대 박사·석사 교수진이 댁으로 찾아가<br>한 학생만을 위한 수업을 합니다.</p>
-  <div class="cta"><a class="btn p" href="../#apply">체험 수업 신청</a><a class="btn o" href="#faculty">교수진 소개</a></div>
-</div></section>
+<section class="hero">
+  <div class="txt">
+    <h1><span>Musical</span> <span>Arts Center</span> <span>Seoul</span></h1>
+    <p class="lead">해외 음대 박사·석사 교수진이 댁으로 찾아가<br>한 학생만을 위한 수업을 합니다.</p>
+    <p class="kr"><span>뮤지컬 아츠 센터 서울</span> <span>피아노, 플루트, 첼로 1:1 방문 레슨</span></p>
+    <div class="cta"><a class="btn" href="../#apply">체험 수업 신청</a><a href="#faculty">교수진 소개</a></div>
+  </div>
+  <div class="art" id="art">
+    <div><svg class="pn piano" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1000" height="1000" fill="#F3ECDD"/><g class="kd"><rect x="432" width="136" height="1000" fill="#E3D8C2"/><path d="M432 0h16V1000h-16z" fill="#BFB196"/></g><path d="M-112 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M24 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M160 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M296 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M432 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M568 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M704 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M840 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M976 0V1000" stroke="#1B1D22" stroke-width="3"/><path d="M1112 0V1000" stroke="#1B1D22" stroke-width="3"/><g><path d="M67 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M-19 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M-8 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M-8 0h7V566h-7z" fill="#565A64"/></g><g><path d="M203 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M117 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M128 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M128 0h7V566h-7z" fill="#565A64"/></g><g><path d="M475 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M389 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M400 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M400 0h7V566h-7z" fill="#565A64"/></g><g><path d="M611 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M525 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M536 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M536 0h7V566h-7z" fill="#565A64"/></g><g><path d="M747 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M661 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M672 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M672 0h7V566h-7z" fill="#565A64"/></g><g><path d="M1019 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M933 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M944 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M944 0h7V566h-7z" fill="#565A64"/></g><g><path d="M1155 0h30V628l-30-22z" fill="#14233F" opacity=".22"/><path d="M1069 0h86V600q0 10-10 10h-66q-10 0-10-10z" fill="#15171C"/><path d="M1080 0h60V566q0 8-8 8h-44q-8 0-8-8z" fill="#2A2D35"/><path d="M1080 0h7V566h-7z" fill="#565A64"/></g></svg></div>
+    <div><svg class="pn flute" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1000" height="1000" fill="#7A1F2B"/><path d="M556 0H1000V1000H556z" fill="#651722"/><path d="M444 0h112V1000H444z" fill="#C9C6BF"/><path d="M444 0h16V1000h-16z" fill="#8F8D8B"/><path d="M472 0h26V1000h-26z" fill="#F6F3EC"/><path d="M532 0h24V1000h-24z" fill="#85838A"/><path d="M590 0h16V1000h-16z" fill="#B7B3AC"/><path d="M590 0h5V1000h-5z" fill="#F6F3EC"/><path d="M540 22h44v18h-44z" fill="#A5A29D"/><circle cx="598" cy="31" r="17" fill="#D9D6CF"/><circle cx="594" cy="27" r="6" fill="#fff"/><path d="M540 372h44v18h-44z" fill="#A5A29D"/><circle cx="598" cy="381" r="17" fill="#D9D6CF"/><circle cx="594" cy="377" r="6" fill="#fff"/><path d="M540 700h44v18h-44z" fill="#A5A29D"/><circle cx="598" cy="709" r="17" fill="#D9D6CF"/><circle cx="594" cy="705" r="6" fill="#fff"/><path d="M540 960h44v18h-44z" fill="#A5A29D"/><circle cx="598" cy="969" r="17" fill="#D9D6CF"/><circle cx="594" cy="965" r="6" fill="#fff"/><g><circle cx="514" cy="134" r="68" fill="#3B0D15" opacity=".5"/><g class="cup" style="--i:0"><path d="M520 105h78v26h-78z" fill="#A5A29D"/><path d="M520 105h78v7h-78z" fill="#EFECE5"/><circle cx="500" cy="118" r="68" fill="#8F8D8B"/><circle cx="498" cy="116" r="65" fill="#ECE8DF"/><circle cx="500" cy="118" r="51" fill="#A9A6A1"/><circle cx="502" cy="120" r="49" fill="#D4D0C8"/><path d="M464 124A37 37 0 0 1 506 82" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="500" cy="118" r="9" fill="#A9A6A1"/></g></g><g><circle cx="514" cy="292" r="68" fill="#3B0D15" opacity=".5"/><g class="cup" style="--i:1"><path d="M520 263h78v26h-78z" fill="#A5A29D"/><path d="M520 263h78v7h-78z" fill="#EFECE5"/><circle cx="500" cy="276" r="68" fill="#8F8D8B"/><circle cx="498" cy="274" r="65" fill="#ECE8DF"/><circle cx="500" cy="276" r="51" fill="#A9A6A1"/><circle cx="502" cy="278" r="49" fill="#D4D0C8"/><path d="M464 282A37 37 0 0 1 506 240" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="500" cy="276" r="9" fill="#A9A6A1"/></g></g><g><circle cx="514" cy="486" r="68" fill="#3B0D15" opacity=".5"/><g class="cup" style="--i:2"><path d="M520 457h78v26h-78z" fill="#A5A29D"/><path d="M520 457h78v7h-78z" fill="#EFECE5"/><circle cx="500" cy="470" r="68" fill="#8F8D8B"/><circle cx="498" cy="468" r="65" fill="#ECE8DF"/><circle cx="500" cy="470" r="51" fill="#A9A6A1"/><circle cx="502" cy="472" r="49" fill="#D4D0C8"/><path d="M464 476A37 37 0 0 1 506 434" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="500" cy="470" r="9" fill="#A9A6A1"/></g></g><g><circle cx="514" cy="628" r="68" fill="#3B0D15" opacity=".5"/><g class="cup" style="--i:3"><path d="M520 599h78v26h-78z" fill="#A5A29D"/><path d="M520 599h78v7h-78z" fill="#EFECE5"/><circle cx="500" cy="612" r="68" fill="#8F8D8B"/><circle cx="498" cy="610" r="65" fill="#ECE8DF"/><circle cx="500" cy="612" r="51" fill="#A9A6A1"/><circle cx="502" cy="614" r="49" fill="#D4D0C8"/><path d="M464 618A37 37 0 0 1 506 576" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="500" cy="612" r="9" fill="#A9A6A1"/></g></g><g><circle cx="514" cy="822" r="68" fill="#3B0D15" opacity=".5"/><g class="cup" style="--i:4"><path d="M520 793h78v26h-78z" fill="#A5A29D"/><path d="M520 793h78v7h-78z" fill="#EFECE5"/><circle cx="500" cy="806" r="68" fill="#8F8D8B"/><circle cx="498" cy="804" r="65" fill="#ECE8DF"/><circle cx="500" cy="806" r="51" fill="#A9A6A1"/><circle cx="502" cy="808" r="49" fill="#D4D0C8"/><path d="M464 812A37 37 0 0 1 506 770" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="500" cy="806" r="9" fill="#A9A6A1"/></g></g></svg></div>
+    <div><svg class="pn cello" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1000" height="1000" fill="#14233F"/><path d="M500 -40H895C920 90 900 190 852 222C830 236 822 226 816 244C768 350 762 560 826 668C834 688 850 676 878 690C950 730 980 880 970 1040H500Z" fill="#0B1730" transform="translate(26 20)"/><path d="M500 -40H105C80 90 100 190 148 222C170 236 178 226 184 244C232 350 238 560 174 668C166 688 150 676 122 690C50 730 20 880 30 1040H500Z" fill="#C08A45"/><path d="M500 -40H895C920 90 900 190 852 222C830 236 822 226 816 244C768 350 762 560 826 668C834 688 850 676 878 690C950 730 980 880 970 1040H500Z" fill="#A87235"/><path d="M868 -40C894 90 872 178 836 198C806 214 800 216 792 238C742 350 738 566 802 684C814 706 836 700 862 714C924 752 952 880 943 1040" fill="none" stroke="#4A2A14" stroke-width="4"/><path d="M132 -40C106 90 128 178 164 198C194 214 200 216 208 238C258 350 262 566 198 684C186 706 164 700 138 714C76 752 48 880 57 1040" fill="none" stroke="#4A2A14" stroke-width="4"/><g transform="translate(650 590) scale(0.92 .92)" fill="#1A100B"><path d="M-32.2,-151.2 -32.8,-152.2 -33.6,-153.3 -34.6,-154.5 -35.7,-155.9 -36.9,-157.4 -38.1,-159 -39.3,-160.6 -40.5,-162.3 -41.6,-164 -42.6,-165.8 -43.3,-167.5 -43.9,-169.1 -44.3,-170.7 -44.4,-172.2 -44.4,-173.8 -44.2,-175.6 -43.8,-177.5 -43.4,-179.6 -42.8,-181.7 -42.1,-183.8 -41.3,-185.9 -40.4,-187.9 -39.3,-189.8 -38.3,-191.7 -37.1,-193.3 -35.9,-194.8 -34.7,-196.1 -33.5,-197.1 -32.1,-198 -30.5,-198.9 -28.7,-199.7 -26.8,-200.5 -24.8,-201.2 -22.7,-201.8 -20.5,-202.3 -18.4,-202.6 -16.3,-202.8 -14.3,-202.8 -12.5,-202.7 -10.8,-202.4 -9.3,-202 -8,-201.4 -6.8,-200.7 -5.4,-199.8 -3.9,-198.6 -2.4,-197.3 -1,-195.8 0.5,-194.2 1.9,-192.4 3.2,-190.5 4.5,-188.5 5.7,-186.4 6.7,-184.2 7.7,-182 8.5,-179.7 9.1,-177.4 9.6,-175.1 10,-172.5 10.3,-169.8 10.5,-167 10.6,-164 10.6,-160.8 10.6,-157.5 10.4,-154.1 10.2,-150.5 10,-146.8 9.6,-142.9 9.3,-139 8.9,-134.9 8.5,-130.8 8,-126.5 7.4,-122.1 6.8,-117.5 6,-112.6 5.2,-107.7 4.3,-102.6 3.4,-97.4 2.4,-92.2 1.5,-87 0.5,-81.8 -0.4,-76.6 -1.3,-71.5 -2.2,-66.6 -3,-61.8 -3.8,-57.2 -4.5,-52.7 -5.2,-48.3 -5.9,-44 -6.6,-39.7 -7.3,-35.5 -8,-31.3 -8.6,-27.1 -9.3,-22.9 -10,-18.7 -10.6,-14.6 -11.3,-10.4 -11.9,-6.2 -12.6,-1.9 -13.2,2.4 -13.8,6.6 -14.4,10.8 -15.1,15 -15.7,19.1 -16.3,23.3 -16.9,27.5 -17.4,31.7 -18,36 -18.6,40.3 -19.2,44.7 -19.8,49.1 -20.4,53.6 -21,58.2 -21.6,62.9 -22.3,67.8 -23,72.8 -23.7,78 -24.5,83.2 -25.3,88.5 -26,93.8 -26.7,99.2 -27.4,104.5 -28,109.7 -28.5,114.8 -29,119.8 -29.3,124.6 -29.5,129.2 -29.7,133.6 -29.8,137.8 -29.8,142 -29.9,146 -29.8,150.1 -29.7,154 -29.5,157.9 -29.3,161.6 -28.9,165.3 -28.4,169 -27.8,172.5 -27,176 -26,179.3 -24.9,182.6 -23.6,185.7 -22.1,188.7 -20.4,191.6 -18.7,194.4 -16.7,197 -14.7,199.4 -12.6,201.7 -10.4,203.9 -8.1,205.8 -5.8,207.6 -3.4,209.1 -1,210.5 1.4,211.6 4,212.6 6.6,213.2 9.4,213.5 12.2,213.6 14.9,213.4 17.6,212.9 20.3,212.4 23,211.6 25.5,210.7 28,209.7 30.4,208.5 32.7,207.3 34.8,205.9 36.8,204.5 38.5,202.9 40.2,201.2 41.6,199.3 43,197.2 44.2,195 45.3,192.8 46.3,190.4 47.1,188 47.8,185.6 48.5,183.2 49,180.8 49.3,178.4 49.6,176.1 49.6,174 49.6,171.8 49.3,169.7 48.6,167.6 47.8,165.5 46.8,163.5 45.6,161.6 44.3,159.7 43,157.9 41.7,156.2 40.4,154.6 39.2,153.1 38.1,151.8 37.1,150.6 36.4,149.6 35.8,148.8 32.2,151.2 32.8,152.2 33.6,153.3 34.6,154.5 35.7,155.9 36.9,157.4 38.1,159 39.3,160.6 40.5,162.3 41.6,164 42.6,165.8 43.3,167.5 43.9,169.1 44.3,170.7 44.4,172.2 44.4,173.8 44.2,175.6 43.8,177.5 43.4,179.6 42.8,181.7 42.1,183.8 41.3,185.9 40.4,187.9 39.3,189.8 38.3,191.7 37.1,193.3 35.9,194.8 34.7,196.1 33.5,197.1 32.1,198 30.5,198.9 28.7,199.7 26.8,200.5 24.8,201.2 22.7,201.8 20.5,202.3 18.4,202.6 16.3,202.8 14.3,202.8 12.5,202.7 10.8,202.4 9.3,202 8,201.4 6.8,200.7 5.4,199.8 3.9,198.6 2.4,197.3 1,195.8 -0.5,194.2 -1.9,192.4 -3.2,190.5 -4.5,188.5 -5.7,186.4 -6.7,184.2 -7.7,182 -8.5,179.7 -9.1,177.4 -9.6,175.1 -10,172.5 -10.3,169.8 -10.5,167 -10.6,164 -10.6,160.8 -10.6,157.5 -10.4,154.1 -10.2,150.5 -10,146.8 -9.6,142.9 -9.3,139 -8.9,134.9 -8.5,130.8 -8,126.5 -7.4,122.1 -6.8,117.5 -6,112.6 -5.2,107.7 -4.3,102.6 -3.4,97.4 -2.4,92.2 -1.5,87 -0.5,81.8 0.4,76.6 1.3,71.5 2.2,66.6 3,61.8 3.8,57.2 4.5,52.7 5.2,48.3 5.9,44 6.6,39.7 7.3,35.5 8,31.3 8.6,27.1 9.3,22.9 10,18.7 10.6,14.6 11.3,10.4 11.9,6.2 12.6,1.9 13.2,-2.4 13.8,-6.6 14.4,-10.8 15.1,-15 15.7,-19.1 16.3,-23.3 16.9,-27.5 17.4,-31.7 18,-36 18.6,-40.3 19.2,-44.7 19.8,-49.1 20.4,-53.6 21,-58.2 21.6,-62.9 22.3,-67.8 23,-72.8 23.7,-78 24.5,-83.2 25.3,-88.5 26,-93.8 26.7,-99.2 27.4,-104.5 28,-109.7 28.5,-114.8 29,-119.8 29.3,-124.6 29.5,-129.2 29.7,-133.6 29.8,-137.8 29.8,-142 29.9,-146 29.8,-150.1 29.7,-154 29.5,-157.9 29.3,-161.6 28.9,-165.3 28.4,-169 27.8,-172.5 27,-176 26,-179.3 24.9,-182.6 23.6,-185.7 22.1,-188.7 20.4,-191.6 18.7,-194.4 16.7,-197 14.7,-199.4 12.6,-201.7 10.4,-203.9 8.1,-205.8 5.8,-207.6 3.4,-209.1 1,-210.5 -1.4,-211.6 -4,-212.6 -6.6,-213.2 -9.4,-213.5 -12.2,-213.6 -14.9,-213.4 -17.6,-212.9 -20.3,-212.4 -23,-211.6 -25.5,-210.7 -28,-209.7 -30.4,-208.5 -32.7,-207.3 -34.8,-205.9 -36.8,-204.5 -38.5,-202.9 -40.2,-201.2 -41.6,-199.3 -43,-197.2 -44.2,-195 -45.3,-192.8 -46.3,-190.4 -47.1,-188 -47.8,-185.6 -48.5,-183.2 -49,-180.8 -49.3,-178.4 -49.6,-176.1 -49.6,-174 -49.6,-171.8 -49.3,-169.7 -48.6,-167.6 -47.8,-165.5 -46.8,-163.5 -45.6,-161.6 -44.3,-159.7 -43,-157.9 -41.7,-156.2 -40.4,-154.6 -39.2,-153.1 -38.1,-151.8 -37.1,-150.6 -36.4,-149.6 -35.8,-148.8Z"/><circle cx="-30" cy="-148" r="19"/><circle cx="30" cy="148" r="22"/><path d="M-21 -4l42 -9v7l-42 9z"/></g><g transform="translate(350 590) scale(-0.92 .92)" fill="#1A100B"><path d="M-32.2,-151.2 -32.8,-152.2 -33.6,-153.3 -34.6,-154.5 -35.7,-155.9 -36.9,-157.4 -38.1,-159 -39.3,-160.6 -40.5,-162.3 -41.6,-164 -42.6,-165.8 -43.3,-167.5 -43.9,-169.1 -44.3,-170.7 -44.4,-172.2 -44.4,-173.8 -44.2,-175.6 -43.8,-177.5 -43.4,-179.6 -42.8,-181.7 -42.1,-183.8 -41.3,-185.9 -40.4,-187.9 -39.3,-189.8 -38.3,-191.7 -37.1,-193.3 -35.9,-194.8 -34.7,-196.1 -33.5,-197.1 -32.1,-198 -30.5,-198.9 -28.7,-199.7 -26.8,-200.5 -24.8,-201.2 -22.7,-201.8 -20.5,-202.3 -18.4,-202.6 -16.3,-202.8 -14.3,-202.8 -12.5,-202.7 -10.8,-202.4 -9.3,-202 -8,-201.4 -6.8,-200.7 -5.4,-199.8 -3.9,-198.6 -2.4,-197.3 -1,-195.8 0.5,-194.2 1.9,-192.4 3.2,-190.5 4.5,-188.5 5.7,-186.4 6.7,-184.2 7.7,-182 8.5,-179.7 9.1,-177.4 9.6,-175.1 10,-172.5 10.3,-169.8 10.5,-167 10.6,-164 10.6,-160.8 10.6,-157.5 10.4,-154.1 10.2,-150.5 10,-146.8 9.6,-142.9 9.3,-139 8.9,-134.9 8.5,-130.8 8,-126.5 7.4,-122.1 6.8,-117.5 6,-112.6 5.2,-107.7 4.3,-102.6 3.4,-97.4 2.4,-92.2 1.5,-87 0.5,-81.8 -0.4,-76.6 -1.3,-71.5 -2.2,-66.6 -3,-61.8 -3.8,-57.2 -4.5,-52.7 -5.2,-48.3 -5.9,-44 -6.6,-39.7 -7.3,-35.5 -8,-31.3 -8.6,-27.1 -9.3,-22.9 -10,-18.7 -10.6,-14.6 -11.3,-10.4 -11.9,-6.2 -12.6,-1.9 -13.2,2.4 -13.8,6.6 -14.4,10.8 -15.1,15 -15.7,19.1 -16.3,23.3 -16.9,27.5 -17.4,31.7 -18,36 -18.6,40.3 -19.2,44.7 -19.8,49.1 -20.4,53.6 -21,58.2 -21.6,62.9 -22.3,67.8 -23,72.8 -23.7,78 -24.5,83.2 -25.3,88.5 -26,93.8 -26.7,99.2 -27.4,104.5 -28,109.7 -28.5,114.8 -29,119.8 -29.3,124.6 -29.5,129.2 -29.7,133.6 -29.8,137.8 -29.8,142 -29.9,146 -29.8,150.1 -29.7,154 -29.5,157.9 -29.3,161.6 -28.9,165.3 -28.4,169 -27.8,172.5 -27,176 -26,179.3 -24.9,182.6 -23.6,185.7 -22.1,188.7 -20.4,191.6 -18.7,194.4 -16.7,197 -14.7,199.4 -12.6,201.7 -10.4,203.9 -8.1,205.8 -5.8,207.6 -3.4,209.1 -1,210.5 1.4,211.6 4,212.6 6.6,213.2 9.4,213.5 12.2,213.6 14.9,213.4 17.6,212.9 20.3,212.4 23,211.6 25.5,210.7 28,209.7 30.4,208.5 32.7,207.3 34.8,205.9 36.8,204.5 38.5,202.9 40.2,201.2 41.6,199.3 43,197.2 44.2,195 45.3,192.8 46.3,190.4 47.1,188 47.8,185.6 48.5,183.2 49,180.8 49.3,178.4 49.6,176.1 49.6,174 49.6,171.8 49.3,169.7 48.6,167.6 47.8,165.5 46.8,163.5 45.6,161.6 44.3,159.7 43,157.9 41.7,156.2 40.4,154.6 39.2,153.1 38.1,151.8 37.1,150.6 36.4,149.6 35.8,148.8 32.2,151.2 32.8,152.2 33.6,153.3 34.6,154.5 35.7,155.9 36.9,157.4 38.1,159 39.3,160.6 40.5,162.3 41.6,164 42.6,165.8 43.3,167.5 43.9,169.1 44.3,170.7 44.4,172.2 44.4,173.8 44.2,175.6 43.8,177.5 43.4,179.6 42.8,181.7 42.1,183.8 41.3,185.9 40.4,187.9 39.3,189.8 38.3,191.7 37.1,193.3 35.9,194.8 34.7,196.1 33.5,197.1 32.1,198 30.5,198.9 28.7,199.7 26.8,200.5 24.8,201.2 22.7,201.8 20.5,202.3 18.4,202.6 16.3,202.8 14.3,202.8 12.5,202.7 10.8,202.4 9.3,202 8,201.4 6.8,200.7 5.4,199.8 3.9,198.6 2.4,197.3 1,195.8 -0.5,194.2 -1.9,192.4 -3.2,190.5 -4.5,188.5 -5.7,186.4 -6.7,184.2 -7.7,182 -8.5,179.7 -9.1,177.4 -9.6,175.1 -10,172.5 -10.3,169.8 -10.5,167 -10.6,164 -10.6,160.8 -10.6,157.5 -10.4,154.1 -10.2,150.5 -10,146.8 -9.6,142.9 -9.3,139 -8.9,134.9 -8.5,130.8 -8,126.5 -7.4,122.1 -6.8,117.5 -6,112.6 -5.2,107.7 -4.3,102.6 -3.4,97.4 -2.4,92.2 -1.5,87 -0.5,81.8 0.4,76.6 1.3,71.5 2.2,66.6 3,61.8 3.8,57.2 4.5,52.7 5.2,48.3 5.9,44 6.6,39.7 7.3,35.5 8,31.3 8.6,27.1 9.3,22.9 10,18.7 10.6,14.6 11.3,10.4 11.9,6.2 12.6,1.9 13.2,-2.4 13.8,-6.6 14.4,-10.8 15.1,-15 15.7,-19.1 16.3,-23.3 16.9,-27.5 17.4,-31.7 18,-36 18.6,-40.3 19.2,-44.7 19.8,-49.1 20.4,-53.6 21,-58.2 21.6,-62.9 22.3,-67.8 23,-72.8 23.7,-78 24.5,-83.2 25.3,-88.5 26,-93.8 26.7,-99.2 27.4,-104.5 28,-109.7 28.5,-114.8 29,-119.8 29.3,-124.6 29.5,-129.2 29.7,-133.6 29.8,-137.8 29.8,-142 29.9,-146 29.8,-150.1 29.7,-154 29.5,-157.9 29.3,-161.6 28.9,-165.3 28.4,-169 27.8,-172.5 27,-176 26,-179.3 24.9,-182.6 23.6,-185.7 22.1,-188.7 20.4,-191.6 18.7,-194.4 16.7,-197 14.7,-199.4 12.6,-201.7 10.4,-203.9 8.1,-205.8 5.8,-207.6 3.4,-209.1 1,-210.5 -1.4,-211.6 -4,-212.6 -6.6,-213.2 -9.4,-213.5 -12.2,-213.6 -14.9,-213.4 -17.6,-212.9 -20.3,-212.4 -23,-211.6 -25.5,-210.7 -28,-209.7 -30.4,-208.5 -32.7,-207.3 -34.8,-205.9 -36.8,-204.5 -38.5,-202.9 -40.2,-201.2 -41.6,-199.3 -43,-197.2 -44.2,-195 -45.3,-192.8 -46.3,-190.4 -47.1,-188 -47.8,-185.6 -48.5,-183.2 -49,-180.8 -49.3,-178.4 -49.6,-176.1 -49.6,-174 -49.6,-171.8 -49.3,-169.7 -48.6,-167.6 -47.8,-165.5 -46.8,-163.5 -45.6,-161.6 -44.3,-159.7 -43,-157.9 -41.7,-156.2 -40.4,-154.6 -39.2,-153.1 -38.1,-151.8 -37.1,-150.6 -36.4,-149.6 -35.8,-148.8Z"/><circle cx="-30" cy="-148" r="19"/><circle cx="30" cy="148" r="22"/><path d="M-21 -4l42 -9v7l-42 9z"/></g><path d="M560 0h28L604 352h-28z" fill="#5B3516" opacity=".55"/><path d="M438 0H562L578 338Q500 356 422 338Z" fill="#15171C"/><path d="M438 0h26L452 344Q436 342 422 338z" fill="#33363F"/><path d="M404 676h214l22 14H430z" fill="#5B3516" opacity=".6"/><path d="M408 612Q500 572 592 612L586 634Q572 640 580 656L598 676H546Q548 650 500 650Q452 650 454 676H402L420 656Q428 640 414 634Z" fill="#E6C78F"/><path d="M408 612Q500 572 592 612L590 620Q500 582 410 620Z" fill="#F8E6BE"/><path d="M500 612l9 12-9 12-9-12z" fill="#7B4D22"/><path d="M440 872Q500 852 560 872L540 1040H460Z" fill="#15171C"/><path d="M440 872Q452 867 466 864L478 1040H460Z" fill="#33363F"/><path d="M438 603L458 880" stroke="#E9E4D8" stroke-width="7"/><path class="st" data-a="462 -10 438 603" d="M462 -10L438 603" fill="none" stroke="#F1ECE0" stroke-width="7"/><path d="M480 594L486 880" stroke="#E9E4D8" stroke-width="6"/><path class="st" data-a="487 -10 480 594" d="M487 -10L480 594" fill="none" stroke="#F1ECE0" stroke-width="6"/><path d="M520 594L514 880" stroke="#E9E4D8" stroke-width="4.6"/><path class="st" data-a="513 -10 520 594" d="M513 -10L520 594" fill="none" stroke="#F1ECE0" stroke-width="4.6"/><path d="M562 603L542 880" stroke="#E9E4D8" stroke-width="3.4"/><path class="st" data-a="538 -10 562 603" d="M538 -10L562 603" fill="none" stroke="#F1ECE0" stroke-width="3.4"/><g class="bow"><path d="M-900 470H1900" stroke="#4A2A14" stroke-width="13" opacity=".45" transform="translate(6 30)"/><path d="M-900 462H1900" stroke="#F3ECDD" stroke-width="17"/><path d="M-900 430H1900" stroke="#5A1520" stroke-width="13"/><path d="M-900 426H1900" stroke="#A8444F" stroke-width="3"/></g></svg></div>
+  </div>
+</section>
+<script>
+(() => {
+  const root = document.documentElement, stage = document.getElementById("stage"), art = document.getElementById("art");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (x) => Math.min(1, Math.max(0, x)), ease = (x) => 1 - Math.pow(1 - x, 4), io = (x) => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2;
+
+  // 첼로 현: 양 끝이 고정된 채 가운데가 떨리고, 활이 떠나면 잦아든다
+  let bowed = -1e9, held = 0, ringing = false;
+  const ring = (now) => {
+    const t = (now - bowed) / 1000, amp = t < held ? Math.min(1, t * 6) : Math.exp(-(t - held) * 2.6);
+    const live = amp > .02;
+    document.querySelectorAll(".st").forEach((p, i) => {
+      const [x1, y1, x2, y2] = p.dataset.a.split(" ").map(Number), k = i % 4;
+      const d = live ? Math.sin(t * (46 + k * 9)) * amp * (17 - k * 2) : 0;
+      p.setAttribute("d", `M${x1} ${y1}Q${(x1 + x2) / 2 + d} ${(y1 + y2) / 2} ${x2} ${y2}`);
+    });
+    if (live) requestAnimationFrame(ring); else ringing = false;
+  };
+  const bow = (sec) => { bowed = performance.now(); held = sec; if (!ringing) { ringing = true; requestAnimationFrame(ring); } };
+  const hit = (el) => { el.classList.remove("hit"); el.getBoundingClientRect(); el.classList.add("hit"); };
+
+  // 첫 화면의 그림도 손이 닿으면 연주된다
+  if (!calm) [...art.children].forEach((box, i) => box.addEventListener("pointerenter", () => i === 2 ? bow(.15) : hit(box)));
+
+  if (!root.classList.contains("play")) { stage.remove(); return; }
+  const slots = [...art.children], pn = slots.map((s) => stage.insertBefore(s.firstElementChild.cloneNode(true), stage.lastElementChild));
+  const bowEl = pn[2].querySelector(".bow");
+  stage.classList.add("go");
+  let over = false, start = 0, did = 0;
+  const end = (cut) => {
+    if (over) return; over = true;
+    try { localStorage.setItem("mac.splash.at", String(Date.now())); } catch (e) {}
+    stage.classList.add("out");
+    if (cut) setTimeout(() => stage.remove(), 260); else stage.remove();
+  };
+  const FOLD = 3.35, LEN = .95;
+  const cue = [[.2, () => pn[0].classList.add("hit")], [1.3, () => pn[1].classList.add("hit")], [2.4, () => bow(.75)], [FOLD, () => stage.classList.add("fold")]];
+  const frame = (now) => {
+    if (over) return;
+    start = start || now;
+    const t = (now - start) / 1000, W = stage.clientWidth, H = stage.clientHeight, f = io(clamp((t - FOLD) / LEN));
+    while (did < cue.length && t >= cue[did][0]) cue[did++][1]();
+    pn.forEach((el, i) => {
+      const r = slots[i].getBoundingClientRect(), s = el.style, wipe = i ? ease(clamp((t - (i * 1.1 - .05)) / .55)) : 1;
+      s.left = r.left * f + "px"; s.top = r.top * f + "px";
+      s.width = W + (r.width - W) * f + "px"; s.height = H + (r.height - H) * f + "px";
+      s.clipPath = wipe < 1 ? `inset(0 0 0 ${(1 - wipe) * 100}%)` : "none";
+    });
+    bowEl.setAttribute("transform", `translate(${1900 - 3800 * clamp((t - 2.25) / 1.1)} 0)`);
+    if (t >= FOLD + LEN) end(false); else requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  stage.addEventListener("click", () => end(true));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") end(true); });
+  addEventListener("wheel", () => end(true), { passive: true, once: true });
+  addEventListener("touchmove", () => end(true), { passive: true, once: true });
+  setTimeout(() => end(true), 9000);
+})();
+</script>
 
 
 
@@ -410,28 +486,6 @@ footer .en{font-size:15px;color:var(--ink2)}
 
 <script src="../config.js"></script>
 <script>
-(() => {
-  const sp = document.getElementById("splash"), v = document.getElementById("sv");
-  // 한 번 본 사람은 7일 동안 도입 영상을 건너뜀(같은 탭이 아니어도). 주소 끝에 ?intro 를 붙이면 다시 볼 수 있음.
-  const KEY = "mac.splash.at", WEEK = 7 * 24 * 3600 * 1000;
-  let seen = false;
-  try { seen = sessionStorage.getItem("mac.splash") === "1" || Date.now() - Number(localStorage.getItem(KEY) || 0) < WEEK; } catch (e) {}
-  if (/[?&]intro\b/.test(location.search)) seen = false;
-  const close = () => { if (sp.classList.contains("out")) return; sp.classList.add("out"); try { sessionStorage.setItem("mac.splash", "1"); localStorage.setItem(KEY, String(Date.now())); } catch (e) {} setTimeout(() => { v.pause(); sp.remove(); }, 950); };
-  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) { sp.remove(); return; }
-  document.documentElement.style.overflow = "hidden";
-  const unlock = () => { document.documentElement.style.overflow = ""; };
-  v.addEventListener("ended", () => { setTimeout(() => { close(); unlock(); }, 600); });
-  v.addEventListener("error", () => { close(); unlock(); });
-  document.getElementById("sSkip").onclick = () => { close(); unlock(); };
-  // 버튼을 못 찾아도 영상 아무 곳이나 누르거나 Esc 키로 넘길 수 있게
-  v.addEventListener("click", () => { close(); unlock(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { close(); unlock(); } });
-  document.getElementById("sSnd").onclick = (e) => { v.muted = !v.muted; if (!v.muted && v.currentTime > 9.5) v.currentTime = 0; v.play().catch(() => {}); e.target.textContent = v.muted ? "♪ 소리 켜기" : "♪ 소리 끄기"; };
-  v.play().catch(() => {});
-  setTimeout(() => { if (v.paused && v.currentTime === 0) { close(); unlock(); } }, 4000);
-})();
-
 (() => {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DEPT = { "피아노": "Faculty of Piano", "플루트": "Faculty of Flute", "첼로": "Faculty of Cello", "바이올린": "Faculty of Violin", "비올라": "Faculty of Viola", "클라리넷": "Faculty of Clarinet" };
