@@ -130,6 +130,10 @@ const form = Object.assign({ classId: "adult", instrument: "", level: LEVELS[0],
 form.offline = 0; form.mode = "visit";
 const tEdit = { id: null, admin: false, name: "", intro: "", bio: "", photo_url: "", email: "", zoom_url: "", instruments: [], regions: [], open: [], booked: [], bonus: [], bonus_minutes: 30 };
 let teacherOpts = null;
+/* 할인율은 아직 확정 전 → 손님 화면에는 할인율도, 할인된 금액도 보이지 않게 정가(회당 단가 × 횟수)로만 계산한다.
+   확정되면 true로 바꾸면 서버에 저장된 할인율이 다시 표시된다. 관리자 「레슨비·손익」 탭은 그대로 저장값을 보여 준다. */
+const DISCOUNT_CONFIRMED = false;
+const disc = (x) => (DISCOUNT_CONFIRMED ? Number(x.discount) || 0 : 0);
 const biweekly = () => form.payType === "plan" && plan(form.planId).monthly_count <= 2;
 const venueOf = (id) => (catalog?.venues || []).find((v) => v.id === id);
 const regionOf = (id) => (catalog?.regions || []).find((r) => r.id === id);
@@ -152,11 +156,11 @@ function quote() {
   const c = cls(form.classId);
   const ratio = form.mode === "online" ? Number(catalog.online_ratio) || 1 : 1;
   if (form.payType === "plan") {
-    const p = plan(form.planId), sur = form.offline * (Number(catalog.offline_surcharge) || 0), a = c.unit_price * p.monthly_count * (1 - p.discount) * ratio + sur;
-    return { a, per: a / p.monthly_count, title: `${p.name} · 월 ${p.monthly_count}회`, disc: +p.discount, lbl: "월 결제액", sur };
+    const p = plan(form.planId), sur = form.offline * (Number(catalog.offline_surcharge) || 0), a = c.unit_price * p.monthly_count * (1 - disc(p)) * ratio + sur;
+    return { a, per: a / p.monthly_count, title: `${p.name} · 월 ${p.monthly_count}회`, disc: disc(p), lbl: "월 결제액", sur };
   }
-  const k = cpn(form.couponId), a = c.unit_price * k.lesson_count * (1 - k.discount) * ratio;
-  return { a, per: a / k.lesson_count, title: `${k.name} · 유효 ${k.valid_days}일`, disc: +k.discount, lbl: "쿠폰 결제액" };
+  const k = cpn(form.couponId), a = c.unit_price * k.lesson_count * (1 - disc(k)) * ratio;
+  return { a, per: a / k.lesson_count, title: `${k.name} · 유효 ${k.valid_days}일`, disc: disc(k), lbl: "쿠폰 결제액" };
 }
 
 /* ---------------- 라우팅 ---------------- */
@@ -359,8 +363,8 @@ function drawTeachers() {
 function payOpts() {
   const c = cls(form.classId);
   $("#payOpts").innerHTML = `<div class="opts">` + (form.payType === "plan"
-    ? catalog.plans.map((p) => `<label class="opt"><input type="radio" name="planId" value="${esc(p.id)}" ${form.planId === p.id ? "checked" : ""}><span class="tempo">${esc(p.tempo || "")}</span><b>${esc(p.name)}</b><span>월 ${p.monthly_count}회${+p.discount ? ` · ${pct(p.discount)} 할인` : ""}</span><em class="num">월 ${won(c.unit_price * p.monthly_count * (1 - p.discount))}</em></label>`).join("")
-    : catalog.coupons.map((k) => `<label class="opt"><input type="radio" name="couponId" value="${esc(k.id)}" ${form.couponId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>유효 ${k.valid_days}일${+k.discount ? ` · ${pct(k.discount)} 할인` : ""}</span><em class="num">${won(c.unit_price * k.lesson_count * (1 - k.discount))}</em></label>`).join("")) + `</div>`;
+    ? catalog.plans.map((p) => `<label class="opt"><input type="radio" name="planId" value="${esc(p.id)}" ${form.planId === p.id ? "checked" : ""}><span class="tempo">${esc(p.tempo || "")}</span><b>${esc(p.name)}</b><span>월 ${p.monthly_count}회${disc(p) ? ` · ${pct(disc(p))} 할인` : ""}</span><em class="num">월 ${won(c.unit_price * p.monthly_count * (1 - disc(p)))}</em></label>`).join("")
+    : catalog.coupons.map((k) => `<label class="opt"><input type="radio" name="couponId" value="${esc(k.id)}" ${form.couponId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>유효 ${k.valid_days}일${disc(k) ? ` · ${pct(disc(k))} 할인` : ""}</span><em class="num">${won(c.unit_price * k.lesson_count * (1 - disc(k)))}</em></label>`).join("")) + `</div>`;
 }
 let slotReq = 0;
 async function loadSlots() {
@@ -457,7 +461,7 @@ async function submit(e) {
       phone: form.phone.trim(), complex: form.complex.trim(), dong: form.dong.trim(), note: form.note, consent: form.consent, guardian_consent: form.gConsent,
       offline_per_month: form.offline, venue_id: venueArg(), teacher_id: form.teacherId || null,
       ...(srv13 ? { lesson_mode: form.mode, region_id: form.regionId || null } : {}) } });
-    lastDone = { ...r, studentName: form.studentName.trim(), instrument: form.instrument, className: cls(form.classId).name, slots: form.slots.slice(), title: form.trial ? "체험 수업 1회" : quote().title };
+    lastDone = { ...r, studentName: form.studentName.trim(), instrument: form.instrument, className: cls(form.classId).name, slots: form.slots.slice(), title: form.trial ? "체험 수업 1회" : quote().title, listAmount: quote().a };
     Object.assign(form, { slots: [], studentName: "", guardianName: "", note: "", consent: false, gConsent: false }); saveDraft(); myApps = null;
     render(); scrollTo(0, 0);
   } catch (err) {
@@ -472,7 +476,7 @@ function vDone() {
   $("#app").innerHTML = `<section class="panel" style="max-width:640px"><span class="pill t-${st.t}" style="align-self:flex-start">${st.l}</span>
   <h2>${esc(a.studentName)} 님, ${esc(a.teacher_name)} 강사로 배정되었습니다</h2>
   <p>${esc(a.instrument)} · ${esc(a.className)} · ${a.slots.map(slotLabel).join(", ")} ${a.weekly ? "매주" : "격주"}</p>
-  <p class="num"><b>${esc(a.title)} — ${a.status === "trial" ? "실비(금액은 따로 안내드립니다)" : won(a.amount)}</b></p>
+  <p class="num"><b>${esc(a.title)} — ${a.status === "trial" ? "실비(금액은 따로 안내드립니다)" : won(DISCOUNT_CONFIRMED ? a.amount : a.listAmount)}</b></p>
   ${a.lesson_mode === "visit" ? `<p>방문 레슨: 선생님이 <b>${esc(form.complex)} ${esc(form.dong)}</b>으로 찾아갑니다.${bonusText(a.bonus?.codes) ? ` 매주 <b>${esc(bonusText(a.bonus.codes, a.bonus.minutes))}</b>에는 선생님의 보너스 Zoom에 무료로 들어올 수 있어요.` : ""}</p>` : ""}
   ${a.offline_per_month ? `<p>대면 레슨: 매월 ${a.offline_per_month === 2 ? "첫째·셋째" : "첫째"} 주 레슨은 <b>${esc(a.venue?.name || "")}</b>에서 직접 만납니다. <span class="note">${esc(a.venue?.address || "")}</span></p>` : ""}
   <p class="note">${a.status === "trial" ? "첫 레슨은 체험레슨으로 진행됩니다. 체험비(실비)는 정규 등록 시 차감됩니다. " : ""}${a.lesson_mode === "visit" ? "보너스 Zoom은 시작 10분 전부터 ‘내 레슨’에서 입장 버튼이 열립니다." : "온라인 레슨은 시작 10분 전부터 ‘내 레슨’에서 「레슨 입장」 버튼으로 Zoom에 들어갈 수 있습니다."}</p>
@@ -524,7 +528,7 @@ let myTimer = null;
 function drawMy() {
   if (!$("#myList") || !myApps) return;
   $("#myList").innerHTML = myApps.length ? `<div class="list">${myApps.map((a) => { const st = STATUS[a.status] || STATUS.matched; return `<article class="card"><div class="ch"><h3>${esc(a.student_name)}</h3><span class="pill t-${st.t}">${st.l}</span><span class="m num">${fmtD(a.created_at)} 신청</span></div>
-    <dl class="facts">${[["반", `${a.class_name} · ${a.minutes}분`], ["악기", `${a.instrument} · ${a.level}`], ["결제", `${a.pay_name} · ${won(a.amount)}`], ["레슨 시간", `${a.slot_label || "해제됨"} (${a.weekly ? "매주" : "격주"})`], ["수업 방식", modeLabel(a.offline_per_month, a.venue_name, a)], ["담당 강사", (a.teacher_name || "미배정") + (a.chosen_teacher ? " (직접 선택)" : "")]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>
+    <dl class="facts">${[["반", `${a.class_name} · ${a.minutes}분`], ["악기", `${a.instrument} · ${a.level}`], ["결제", a.status === "trial" ? "체험 수업 · 실비" : DISCOUNT_CONFIRMED ? `${a.pay_name} · ${won(a.amount)}` : `${a.pay_name} · 금액은 따로 안내드립니다`], ["레슨 시간", `${a.slot_label || "해제됨"} (${a.weekly ? "매주" : "격주"})`], ["수업 방식", modeLabel(a.offline_per_month, a.venue_name, a)], ["담당 강사", (a.teacher_name || "미배정") + (a.chosen_teacher ? " (직접 선택)" : "")]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${esc(v)}</dd></div>`).join("")}</dl>
     ${enterBox(a)}
     ${a.status !== "canceled" ? `<div><button class="btn x sm" type="button" data-cancel="${esc(a.id)}">신청 취소</button></div>` : ""}</article>`; }).join("")}</div>`
     : `<div class="empty"><b>아직 신청 내역이 없습니다</b><span>레슨 시간을 고르고 신청하면 이곳에서 배정 강사와 진행 상황을 볼 수 있습니다.</span><a class="btn p" href="#apply">수강 신청하기</a></div>`;
@@ -886,7 +890,7 @@ async function vTProfile() {
   ${t.bio ? `<div class="sec"><h2>프로필</h2></div><div class="biobox">${bioHTML(t.bio)}</div>` : ""}
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
     <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">월 ${p4.monthly_count}회</th></tr></thead><tbody>
-    ${catalog.classes.map((c) => `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(c.unit_price * p4.monthly_count * (1 - p4.discount))}</td></tr>`).join("")}</tbody></table></div>
+    ${catalog.classes.map((c) => `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(c.unit_price * p4.monthly_count * (1 - disc(p4)))}</td></tr>`).join("")}</tbody></table></div>
     <p class="note">방문 레슨 기준이며 출장비가 포함된 금액입니다. 첫 레슨은 체험레슨(실비, 정규 등록 시 차감)이고, 수강생은 선생님의 보너스 Zoom에 무료로 참여할 수 있습니다.</p></div>
    <div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
     ${free.size || half.size ? grid((k) => `<div class="cell ${free.has(k) ? "open" : half.has(k) ? "half" : ""}">${free.has(k) ? "가능" : half.has(k) ? "격주만" : ""}</div>`, "pgv")
