@@ -230,16 +230,20 @@ function vApply() {
   $("#app").innerHTML = `
   <section class="hero"><small>아파트너 입주민 전용</small><h1>음대 교수진이 우리 집으로 찾아갑니다</h1>
    <p>예원·예고·해외 음대 출신 선생님의 1:1 방문 레슨입니다. 수강생은 매주 정해진 시간에 열리는 선생님의 <b>보너스 Zoom</b>에도 무료로 들어올 수 있어요. 선생님을 직접 고르거나, 시간만 고르면 자동 배정됩니다.</p></section>
-  <form class="apply" id="f" novalidate>
+  <form class="apply${form.trial ? " is-trial" : ""}" id="f" novalidate>
   <div class="steps">
-   <section class="step"><div class="sh"><span class="n">1</span><h2>반 선택</h2><small>회당 단가</small></div>
+   <section class="step"><div class="sh"><span class="n">1</span><h2>반 선택</h2><small>정규 수업 회당 단가</small></div>
     <div class="opts">${catalog.classes.map((k) => `<label class="opt"><input type="radio" name="classId" value="${esc(k.id)}" ${form.classId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>${esc(k.target)}</span><em class="num">${k.minutes}분 · ${won(k.unit_price)}</em></label>`).join("")}</div></section>
    <section class="step"><div class="sh"><span class="n">2</span><h2>악기와 수준</h2></div><div class="stack">
     <div class="chips">${catalog.instruments.map((i) => `<label class="chip"><input type="radio" name="instrument" value="${esc(i)}" ${form.instrument === i ? "checked" : ""}>${esc(i)}</label>`).join("")}</div>
     <label class="field"><span>현재 수준</span><select id="level">${LEVELS.map((l) => `<option ${form.level === l ? "selected" : ""}>${l}</option>`).join("")}</select></label></div></section>
-   <section class="step"><div class="sh"><span class="n">3</span><h2>결제 방식</h2><small id="payFor">${esc(c.name)} 기준</small></div>
+   <section class="step"><div class="sh"><span class="n">3</span><h2>시작 방법</h2></div>
+    <div class="opts"><label class="opt"><input type="radio" name="start" value="trial" ${form.trial ? "checked" : ""}><b>체험 수업부터</b><span>1회 받아 보고 정규 등록을 결정합니다</span></label><label class="opt"><input type="radio" name="start" value="regular" ${form.trial ? "" : "checked"}><b>바로 정규 등록</b><span>수업 방식을 지금 고릅니다</span></label></div>
+    <p class="note trialonly" style="margin-top:12px">체험비는 실비이며 배정 후 안내드립니다. 정규 등록하면 수업료에서 차감합니다.</p>
+    <details class="pay" id="payBox" ${form.trial ? "" : "open"}><summary><span class="trialonly">희망하는 정규 수업 방식 (지금 정하지 않아도 됩니다)</span><span class="regonly">정규 수업 방식</span></summary>
+    <p class="note" id="payFor">${esc(c.name)} 기준</p>
     <div class="seg"><label><input type="radio" name="payType" value="plan" ${form.payType === "plan" ? "checked" : ""}>월정액</label><label><input type="radio" name="payType" value="coupon" ${form.payType === "coupon" ? "checked" : ""}>쿠폰(회차권)</label></div>
-    <div id="payOpts"></div></section>
+    <div id="payOpts"></div></details></section>
    <section class="step"><div class="sh"><span class="n">4</span><h2>방문 지역</h2><small id="modeHint">선생님이 댁으로 방문합니다</small></div>
     <div id="modeBox"></div></section>
    <section class="step"><div class="sh"><span class="n">5</span><h2>강사 선택</h2><small>직접 고르거나 자동 배정</small></div>
@@ -253,7 +257,6 @@ function vApply() {
     <div class="g2"><label class="field" id="x-phone"><span>연락처</span><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="${esc(form.phone)}"><span class="err" id="e-phone"></span></label>
      </div>
     <label class="field"><span>강사에게 전할 말 (선택)</span><textarea id="note" placeholder="예: 체르니 30 진도 중이에요.">${esc(form.note)}</textarea></label>
-    <label class="check"><input type="checkbox" id="trial" ${form.trial ? "checked" : ""}><span><b>체험레슨 1회</b>를 먼저 받을게요 (배정된 시간에 진행 · 실비, 정규 등록 시 차감)</span></label>
     <div class="consent"><b>개인정보 수집·이용 안내</b><br>수집 항목: 수강생·보호자 이름, 연락처, 단지·동, 레슨 시간, 로그인 이메일 / 목적: 강사 배정 및 레슨 안내 / 보관: 수강 종료 후 1년 (운영 방침에 맞게 확정 필요)</div>
     <label class="check" id="x-consent"><input type="checkbox" id="consent" ${form.consent ? "checked" : ""}><span>개인정보 수집·이용에 동의합니다. (필수)</span></label><span class="err" id="e-consent"></span>
     <label class="check" id="x-gConsent" ${form.classId === "kid" ? "" : "hidden"}><input type="checkbox" id="gConsent" ${form.gConsent ? "checked" : ""}><span>만 14세 미만 수강생의 법정대리인으로서 동의합니다. (필수)</span></label><span class="err" id="e-gConsent"></span>
@@ -261,10 +264,36 @@ function vApply() {
   </div>
   <aside class="sum" aria-label="신청 요약"><h3>신청 요약</h3><dl id="sumRows"></dl><div id="assign"></div>
    <div class="total"><div class="s" id="sumL"></div><div class="a num" id="sumA"></div><div class="s num" id="sumS"></div></div>
-   <button class="btn p" type="submit" id="go">${session ? "신청하고 시간 확정하기" : "로그인하고 신청하기"}</button>
-   <p class="note">체험비와 결제 방법은 배정 후 안내드립니다. 신청 단계에서는 비용이 청구되지 않습니다.</p></aside>
-  </form>`;
+   <button class="btn p" type="submit" id="go">${goLabel()}</button>
+   <p class="note" id="todo" role="status"></p>
+   <p class="note">신청 단계에서는 비용이 청구되지 않습니다.${session ? "" : " 마지막에 이메일로 한 번 로그인합니다(비밀번호 없음). 입력한 내용은 그대로 남습니다."}</p></aside>
+  </form>
+  <div class="mbar" id="mbar"><span id="mbarT"></span><button class="btn p" type="button" id="mbarB"></button></div>`;
   fixMode(); payOpts(); modeOpts(); summary(); bindApply(); loadTeachers();
+}
+const goLabel = () => (session ? "" : "로그인하고 ") + (form.trial ? "체험 수업 신청하기" : session ? "신청하고 시간 확정하기" : "신청하기");
+let picked = false; // 반·악기는 기본값이 있어서, 손님이 한 번 보고 지나갔는지만 기억한다
+/* 아직 채우지 않은 단계: [하단 버튼 이름, 이동할 곳]. 앞에서부터 하나씩 안내한다 */
+function todo() {
+  const T = [], full = form.slots.length === slotInfo.n_slots && slotInfo.best;
+  if (!picked) T.push(["악기와 수준", "#level"]);
+  if (needVisit() || needVenue() || !form.complex.trim()) T.push(["방문 지역", "#modeBox"]);
+  if (!full) T.push(["레슨 시간", "#slotGrid"]);
+  if (!form.studentName.trim() || !form.phone.trim() || (minor(form.classId) && !form.guardianName.trim())) T.push(["신청자 정보", "#x-studentName"]);
+  if (!form.consent || (form.classId === "kid" && !form.gConsent)) T.push(["동의", "#x-consent"]);
+  return T;
+}
+function drawTodo() {
+  if (!$("#todo")) return;
+  const T = todo();
+  $("#todo").textContent = T.length ? `남은 단계: ${T.map((t) => t[0]).join(" → ")}` : "";
+  $("#mbarT").innerHTML = `<b>${form.trial ? "체험 수업 신청" : "정규 등록"}</b>${T.length ? `남은 단계 ${T.length}개` : "입력을 모두 마쳤습니다"}`;
+  $("#mbarB").textContent = T.length ? `다음: ${T[0][0]}` : session ? "신청하기" : "로그인하고 신청";
+  $("#mbarB").onclick = () => {
+    if (!T.length) return $("#f").requestSubmit();
+    const el = $(T[0][1]); (T[0][0] === "동의" ? el : el?.closest(".step"))?.scrollIntoView({ block: T[0][0] === "동의" ? "center" : "start", behavior: "smooth" });
+    if (!picked) { picked = true; drawTodo(); }
+  };
 }
 function modeOpts() {
   if (srv13) {
@@ -366,21 +395,22 @@ function summary() {
   if (!$("#sumRows")) return;
   const c = cls(form.classId), qq = quote(), s = slotInfo;
   const tSel = (teacherOpts || []).find((t) => t.id === form.teacherId), vSel = venueOf(form.venueId);
-  $("#sumRows").innerHTML = [["반", `${c.name} · ${c.minutes}분`], ["악기", `${form.instrument} · ${form.level}`], ["결제", qq.title],
+  $("#sumRows").innerHTML = [["반", `${c.name} · ${c.minutes}분`], ["악기", `${form.instrument} · ${form.level}`], form.trial ? ["시작 방법", "체험 수업 1회 먼저"] : ["결제", qq.title],
     ["수업 방식", srv13 ? `방문 레슨${regionOf(form.regionId) ? " · " + regionOf(form.regionId).name : ""}${form.complex.trim() ? " · " + form.complex.trim() : ""}` : modeLabel(form.offline, vSel?.name)],
     ["강사", tSel ? `${tSel.name} (직접 선택)` : "자동 배정"], ...(srv13 ? [["보너스", tSel && bonusText(tSel.bonus_codes) ? `Zoom ${bonusText(tSel.bonus_codes, tSel.bonus_minutes)}` : "선생님 보너스 Zoom 무료 참여"]] : []),
     ["레슨 시간", form.slots.length ? form.slots.map(slotLabel).join(", ") + (s.weekly ? " (매주)" : " (격주)") : "미선택"]].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("");
   const full = form.slots.length === s.n_slots && s.best;
   $("#assign").innerHTML = full ? `<div class="assign"><span class="note">${tSel ? "선택한 강사" : "자동 배정 예정 강사"}</span><b>${esc(s.best.name)}</b><span class="note">랭킹 ${esc(s.best.rank)}위</span></div>` : "";
-  $("#sumL").textContent = qq.lbl; $("#sumA").textContent = won(qq.a);
-  $("#sumS").textContent = `회당 ${won(qq.per)}${qq.disc ? ` · ${pct(qq.disc)} 할인` : ""}${qq.sur ? ` · 대면 추가 ${won(qq.sur)}` : ""}`;
+  $("#sumL").textContent = form.trial ? "체험비" : qq.lbl; $("#sumA").textContent = form.trial ? "실비" : won(qq.a);
+  $("#sumS").textContent = form.trial ? "금액은 배정 후 안내 · 정규 등록 시 수업료에서 차감" : `회당 ${won(qq.per)}${qq.disc ? ` · ${pct(qq.disc)} 할인` : ""}${qq.sur ? ` · 대면 추가 ${won(qq.sur)}` : ""}`;
   $("#go").disabled = !full || needVenue() || needVisit();
+  drawTodo();
 }
 function saveDraft() { const { consent, gConsent, ...rest } = form; store.set("mcl.draft", rest); }
 function bindApply() {
   const f = $("#f");
   f.addEventListener("change", (e) => {
-    const t = e.target;
+    const t = e.target; picked = true;
     if (t.name === "classId") { form.classId = t.value; $("#x-guardianName").hidden = !minor(form.classId); $("#x-gConsent").hidden = form.classId !== "kid"; $("#payFor").textContent = cls(form.classId).name + " 기준"; payOpts(); }
     else if (t.name === "instrument") { form.instrument = t.value; form.slots = []; loadTeachers(); }
     else if (t.id === "level") form.level = t.value;
@@ -393,11 +423,14 @@ function bindApply() {
     else if (t.name === "venueId") { form.venueId = t.value; form.slots = []; loadTeachers(); }
     else if (t.name === "teacherId") { form.teacherId = t.value; form.slots = []; loadSlots(); }
     else if (t.name === "couponId") form.couponId = t.value;
-    else if (["trial", "consent", "gConsent"].includes(t.id)) form[t.id] = t.checked;
+    else if (t.name === "start") { form.trial = t.value === "trial"; f.classList.toggle("is-trial", form.trial); $("#payBox").open = !form.trial; $("#go").textContent = goLabel(); }
+    else if (["consent", "gConsent"].includes(t.id)) form[t.id] = t.checked;
     saveDraft(); summary();
   });
-  f.addEventListener("input", (e) => { const t = e.target; if (["studentName", "guardianName", "phone", "complex", "dong", "note"].includes(t.id)) { form[t.id] = t.value; setE(t.id, ""); saveDraft(); } });
+  f.addEventListener("input", (e) => { const t = e.target; if (["studentName", "guardianName", "phone", "complex", "dong", "note"].includes(t.id)) { form[t.id] = t.value; setE(t.id, ""); saveDraft(); drawTodo(); } });
   f.addEventListener("submit", submit);
+  // 진짜 신청 버튼이 화면에 보이면 하단 바는 숨긴다(버튼 두 개가 겹쳐 보이지 않게)
+  new IntersectionObserver(([x]) => $("#mbar")?.classList.toggle("off", x.isIntersecting)).observe($("#go"));
 }
 function setE(k, m) { const e = $("#e-" + k); if (e) e.textContent = m; const x = $("#x-" + k); if (x) x.classList.toggle("bad", !!m); }
 async function submit(e) {
@@ -424,11 +457,11 @@ async function submit(e) {
       phone: form.phone.trim(), complex: form.complex.trim(), dong: form.dong.trim(), note: form.note, consent: form.consent, guardian_consent: form.gConsent,
       offline_per_month: form.offline, venue_id: venueArg(), teacher_id: form.teacherId || null,
       ...(srv13 ? { lesson_mode: form.mode, region_id: form.regionId || null } : {}) } });
-    lastDone = { ...r, studentName: form.studentName.trim(), instrument: form.instrument, className: cls(form.classId).name, slots: form.slots.slice(), title: quote().title };
+    lastDone = { ...r, studentName: form.studentName.trim(), instrument: form.instrument, className: cls(form.classId).name, slots: form.slots.slice(), title: form.trial ? "체험 수업 1회" : quote().title };
     Object.assign(form, { slots: [], studentName: "", guardianName: "", note: "", consent: false, gConsent: false }); saveDraft(); myApps = null;
     render(); scrollTo(0, 0);
   } catch (err) {
-    btn.disabled = false; btn.textContent = "신청하고 시간 확정하기";
+    btn.disabled = false; btn.textContent = goLabel();
     toast(msgOf(err));
     if (err.code === "SLOT_TAKEN" || err.code === "TEACHER_NOT_AVAILABLE") { form.slots = []; loadTeachers(); }
     if (err.code === "LOGIN_REQUIRED") needLogin("apply", "로그인이 만료되었습니다");
@@ -439,7 +472,7 @@ function vDone() {
   $("#app").innerHTML = `<section class="panel" style="max-width:640px"><span class="pill t-${st.t}" style="align-self:flex-start">${st.l}</span>
   <h2>${esc(a.studentName)} 님, ${esc(a.teacher_name)} 강사로 배정되었습니다</h2>
   <p>${esc(a.instrument)} · ${esc(a.className)} · ${a.slots.map(slotLabel).join(", ")} ${a.weekly ? "매주" : "격주"}</p>
-  <p class="num"><b>${esc(a.title)} — ${won(a.amount)}</b></p>
+  <p class="num"><b>${esc(a.title)} — ${a.status === "trial" ? "실비(금액은 따로 안내드립니다)" : won(a.amount)}</b></p>
   ${a.lesson_mode === "visit" ? `<p>방문 레슨: 선생님이 <b>${esc(form.complex)} ${esc(form.dong)}</b>으로 찾아갑니다.${bonusText(a.bonus?.codes) ? ` 매주 <b>${esc(bonusText(a.bonus.codes, a.bonus.minutes))}</b>에는 선생님의 보너스 Zoom에 무료로 들어올 수 있어요.` : ""}</p>` : ""}
   ${a.offline_per_month ? `<p>대면 레슨: 매월 ${a.offline_per_month === 2 ? "첫째·셋째" : "첫째"} 주 레슨은 <b>${esc(a.venue?.name || "")}</b>에서 직접 만납니다. <span class="note">${esc(a.venue?.address || "")}</span></p>` : ""}
   <p class="note">${a.status === "trial" ? "첫 레슨은 체험레슨으로 진행됩니다. 체험비(실비)는 정규 등록 시 차감됩니다. " : ""}${a.lesson_mode === "visit" ? "보너스 Zoom은 시작 10분 전부터 ‘내 레슨’에서 입장 버튼이 열립니다." : "온라인 레슨은 시작 10분 전부터 ‘내 레슨’에서 「레슨 입장」 버튼으로 Zoom에 들어갈 수 있습니다."}</p>
