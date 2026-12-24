@@ -30,6 +30,7 @@
  --gold:light-dark(#86652E,#D9B877);--ok:light-dark(#257048,#72CC99);--warn:light-dark(#9C5A0C,#F0B062);--bad:light-dark(#AE3328,#F08A7E);--info:light-dark(#295A9A,#8DB4EC);
  --serif:'EB Garamond','Noto Serif KR',Georgia,serif;--sans:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 h1,h2,h3{font-family:var(--serif);text-wrap:balance;margin:0;line-height:1.2}
@@ -135,6 +136,10 @@ textarea{min-height:76px;resize:vertical}
 .legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .gempty{padding:28px 20px;text-align:center;color:var(--ink2);display:flex;flex-direction:column;gap:8px;align-items:center}
 .gempty b{color:var(--ink);font-size:16px}
+/* 고를 수 있는 시간이 없을 때: 앱 신청 대신 희망 시간 문의로 이어 준다 */
+.apply.no-slot{grid-template-columns:minmax(0,1fr)}.no-slot .sum,.no-slot .sureonly,.no-slot .legend{display:none}
+.ask{display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:10px;padding:16px}
+.ask>b{font-size:16px}.ask pre{margin:0;font:14px/1.6 var(--sans);white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -218,6 +223,6 @@ td.num,td .num{white-space:nowrap}
 <footer id="foot"></footer>
 <div class="toast" id="toast" hidden role="status"></div>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

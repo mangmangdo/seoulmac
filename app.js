@@ -126,7 +126,7 @@ let lastDone = null, myApps = null, adminApps = null, filter = "all", q = "";
 let schedT = "", teachersCache = [];
 const form = Object.assign({ classId: "adult", instrument: "", level: LEVELS[0], payType: "plan", planId: "p4", couponId: "c4", slots: [],
   studentName: "", guardianName: "", phone: "", complex: "", dong: "", note: "", trial: true, consent: false, gConsent: false,
-  offline: 0, regionId: "", venueId: "", teacherId: "", mode: "visit" }, store.get("mcl.draft") || {});
+  offline: 0, regionId: "", venueId: "", teacherId: "", mode: "visit", wish: [] }, store.get("mcl.draft") || {});
 form.offline = 0; form.mode = "visit";
 const tEdit = { id: null, admin: false, name: "", intro: "", bio: "", photo_url: "", email: "", zoom_url: "", instruments: [], regions: [], open: [], booked: [], bonus: [], bonus_minutes: 30 };
 let teacherOpts = null;
@@ -229,7 +229,7 @@ function grid(cellFn, id) {
 function vApply() {
   if (!catalog) { $("#app").innerHTML = `<p class="note">불러오는 중…</p>`; return; }
   if (!catalog.instruments.includes(form.instrument)) form.instrument = catalog.instruments[0];
-  srv13 = catalog.online_ratio != null;
+  srv13 = catalog.online_ratio != null; noSlot = false;
   const c = cls(form.classId);
   $("#app").innerHTML = `
   <section class="hero"><small>아파트너 입주민 전용</small><h1>음대 교수진이 우리 집으로 찾아갑니다</h1>
@@ -255,7 +255,7 @@ function vApply() {
    <section class="step"><div class="sh"><span class="n">6</span><h2>레슨 시간 선택</h2><small id="slotHint"></small></div>
     <div id="slotGrid"><p class="note">빈 시간을 불러오는 중…</p></div>
     <div class="legend"><span><i style="background:color-mix(in srgb,var(--ac) 16%,transparent)"></i>예약 가능 (숫자 = 가능 강사 수)</span><span><i style="background:var(--ac)"></i>선택함</span></div></section>
-   <section class="step"><div class="sh"><span class="n">7</span><h2>신청자 정보</h2></div><div class="stack">
+   <section class="step sureonly"><div class="sh"><span class="n">7</span><h2>신청자 정보</h2></div><div class="stack">
     <div class="g2"><label class="field" id="x-studentName"><span>수강생 이름</span><input type="text" id="studentName" autocomplete="off" placeholder="예: 김하준" value="${esc(form.studentName)}"><span class="err" id="e-studentName"></span></label>
      <label class="field" id="x-guardianName" ${minor(form.classId) ? "" : "hidden"}><span>보호자 이름</span><input type="text" id="guardianName" autocomplete="off" placeholder="예: 김민정" value="${esc(form.guardianName)}"><span class="err" id="e-guardianName"></span></label></div>
     <div class="g2"><label class="field" id="x-phone"><span>연락처</span><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="${esc(form.phone)}"><span class="err" id="e-phone"></span></label>
@@ -276,12 +276,14 @@ function vApply() {
   fixMode(); payOpts(); modeOpts(); summary(); bindApply(); loadTeachers();
 }
 const goLabel = () => (session ? "" : "로그인하고 ") + (form.trial ? "체험 수업 신청하기" : session ? "신청하고 시간 확정하기" : "신청하기");
+const seen = new Set(), barWatch = new IntersectionObserver((L) => { L.forEach((x) => (x.isIntersecting ? seen.add(x.target) : seen.delete(x.target))); $("#mbar")?.classList.toggle("off", [...seen].some((t) => t.isConnected)); });
 let picked = false; // 반·악기는 기본값이 있어서, 손님이 한 번 보고 지나갔는지만 기억한다
 /* 아직 채우지 않은 단계: [하단 버튼 이름, 이동할 곳]. 앞에서부터 하나씩 안내한다 */
 function todo() {
   const T = [], full = form.slots.length === slotInfo.n_slots && slotInfo.best;
   if (!picked) T.push(["악기와 수준", "#level"]);
   if (needVisit() || needVenue() || !form.complex.trim()) T.push(["방문 지역", "#modeBox"]);
+  if (noSlot) return [...T, ["희망 시간 문의", "#ask"]]; // 이름·연락처·동의는 앱으로 신청할 때만 받는다
   if (!full) T.push(["레슨 시간", "#slotGrid"]);
   if (!form.studentName.trim() || !form.phone.trim() || (minor(form.classId) && !form.guardianName.trim())) T.push(["신청자 정보", "#x-studentName"]);
   if (!form.consent || (form.classId === "kid" && !form.gConsent)) T.push(["동의", "#x-consent"]);
@@ -357,8 +359,8 @@ async function loadTeachers() {
 function drawTeachers() {
   const T = teacherOpts || [];
   const card = (id, b, sub, extra = "") => `<label class="opt"><input type="radio" name="teacherId" value="${esc(id)}" ${form.teacherId === id ? "checked" : ""}><b>${b}</b><span>${sub}</span>${extra}</label>`;
-  $("#teacherBox").innerHTML = `<div class="opts">${card("", "자동 배정 (추천)", "고른 시간에 비어 있는 강사 중 랭킹 1위")}${T.map((t) => card(t.id, `${esc(t.name)} <span class="note">★${Number(t.rating).toFixed(1)}</span>`, esc(t.intro || (t.instruments || []).join(", ")) + (bonusText(t.bonus_codes) ? `<br><span class="note">보너스 Zoom ${esc(bonusText(t.bonus_codes, t.bonus_minutes))}</span>` : ""), `<em class="num">빈 시간 ${t.free_slots}칸</em>`)).join("")}</div>
-   ${T.length ? "" : `<p class="note" style="margin-top:8px">${esc(form.instrument)} 선생님 중 ${srv13 ? "이 권역에 방문 가능하고 " : ""}지금 빈 시간이 있는 분이 없습니다.</p>`}`;
+  $("#teacherBox").innerHTML = `<div class="opts">${T.length ? card("", "자동 배정 (추천)", "고른 시간에 비어 있는 강사 중 랭킹 1위") : ""}${T.map((t) => card(t.id, `${esc(t.name)} <span class="note">★${Number(t.rating).toFixed(1)}</span>`, esc(t.intro || (t.instruments || []).join(", ")) + (bonusText(t.bonus_codes) ? `<br><span class="note">보너스 Zoom ${esc(bonusText(t.bonus_codes, t.bonus_minutes))}</span>` : ""), `<em class="num">빈 시간 ${t.free_slots}칸</em>`)).join("")}</div>
+   ${T.length ? "" : `<p class="note" style="margin-top:8px">${esc(form.instrument)} 선생님 중 ${srv13 ? "이 권역에 방문 가능하고 " : ""}지금 빈 시간이 있는 분이 없습니다. 아래에서 희망 시간을 보내 주시면 확인해 드립니다.</p>`}`;
 }
 function payOpts() {
   const c = cls(form.classId);
@@ -367,9 +369,32 @@ function payOpts() {
     : catalog.coupons.map((k) => `<label class="opt"><input type="radio" name="couponId" value="${esc(k.id)}" ${form.couponId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>유효 ${k.valid_days}일${disc(k) ? ` · ${pct(disc(k))} 할인` : ""}</span><em class="num">${won(c.unit_price * k.lesson_count * (1 - disc(k)))}</em></label>`).join("")) + `</div>`;
 }
 let slotReq = 0;
+let noSlot = false; // 고른 악기·지역에 열린 시간이 하나도 없는 상태
+const setNoSlot = (v) => { noSlot = v; $("#f")?.classList.toggle("no-slot", v); };
+const IG = "https://www.instagram.com/seoul.mac/", WISH = ["평일 낮", "평일 저녁", "주말"];
+/* 이름·연락처·동호수는 넣지 않는다(답장은 인스타그램 메시지로 받으므로 필요 없음) */
+const askText = () => [`[MAC Seoul ${form.trial ? "체험 수업" : "정규 수업"} 문의]`, `반: ${cls(form.classId).name}`, `악기: ${form.instrument} · ${form.level}`,
+  `지역: ${[regionOf(form.regionId)?.name.replace(/\s*\(예시\)/, ""), form.complex.trim()].filter(Boolean).join(" · ") || "미정"}`, `희망 시간: ${form.wish.length ? form.wish.join(", ") : "상의"}`].join("\n");
+function askHTML() {
+  return `<div class="ask" id="ask"><b>${form.teacherId ? "선택한 선생님은" : `이 지역의 ${esc(form.instrument)} 수업은`} 지금 앱에 열린 시간이 없습니다</b>
+    <p>희망 시간을 골라 아래 내용을 인스타그램 메시지로 보내 주시면, 가능한 선생님과 시간을 확인해 답장드립니다.</p>
+    <div class="chips" role="group" aria-label="희망 시간">${WISH.map((w) => `<label class="chip"><input type="checkbox" name="wish" value="${w}" ${form.wish.includes(w) ? "checked" : ""}>${w}</label>`).join("")}</div>
+    <pre id="askTxt">${esc(askText())}</pre>
+    <a class="btn p" id="askGo" href="${IG}" target="_blank" rel="noopener">내용 복사하고 인스타그램 열기</a>
+    <p class="note" id="askMsg" role="status">열린 화면에서 ‘메시지’를 누르고 붙여 넣으면 됩니다. 이름·연락처·동호수는 넣지 않았습니다.</p></div>`;
+}
+function bindAsk() {
+  $("#askGo").onclick = () => {
+    const fail = () => { if ($("#askMsg")) $("#askMsg").textContent = "복사하지 못했습니다. 위 내용을 길게 눌러 복사해 주세요."; };
+    if (!navigator.clipboard) return fail();
+    navigator.clipboard.writeText(askText()).then(() => { if ($("#askMsg")) $("#askMsg").textContent = "복사했습니다. 인스타그램 @seoul.mac의 ‘메시지’에 붙여 넣어 주세요."; }, fail);
+  };
+  barWatch.observe($("#askGo"));
+}
 async function loadSlots() {
   const my = ++slotReq;
   try {
+    if (needVisit() || needVenue()) setNoSlot(false);
     if (needVisit()) { if ($("#slotGrid")) { $("#slotGrid").innerHTML = `<div class="gempty"><b>권역과 단지명을 먼저 입력해 주세요</b><span>방문 동선에 맞는 시간만 보여 드립니다.</span></div>`; slotInfo = { ...slotInfo, slots: [], best: null }; summary(); } return; }
     if (needVenue()) { if ($("#slotGrid")) { $("#slotGrid").innerHTML = `<div class="gempty"><b>대면 레슨 장소를 먼저 골라 주세요</b><span>장소에 따라 갈 수 있는 강사와 시간이 달라집니다.</span></div>`; slotInfo = { ...slotInfo, slots: [], best: null }; summary(); } return; }
     const base = { p_instrument: form.instrument, p_pay_type: form.payType, p_plan_id: form.payType === "plan" ? form.planId : null, p_selected: form.slots };
@@ -381,12 +406,13 @@ async function loadSlots() {
     slotInfo = r;
     if (form.slots.length > r.n_slots || (form.slots.length === r.n_slots && !r.best)) { form.slots = []; return loadSlots(); }
     drawSlots();
-  } catch (e) { if ($("#slotGrid")) $("#slotGrid").innerHTML = `<div class="gempty"><b>빈 시간을 불러오지 못했습니다</b><span>${esc(msgOf(e))}</span></div>`; }
+  } catch (e) { setNoSlot(false); if ($("#slotGrid")) $("#slotGrid").innerHTML = `<div class="gempty"><b>빈 시간을 불러오지 못했습니다</b><span>${esc(msgOf(e))}</span></div>`; }
 }
 function drawSlots() {
   const s = slotInfo, box = $("#slotGrid"), avail = new Map(s.slots.map((x) => [x.code, x.teachers]));
   $("#slotHint").textContent = `${s.weekly ? "매주" : "격주"} ${s.n_slots}칸 · ${form.slots.length}/${s.n_slots}`;
-  if (!form.slots.length && !avail.size) { box.innerHTML = `<div class="gempty"><b>${form.teacherId ? "선택한 강사의" : esc(form.instrument) + " 강사의"} 빈 시간이 아직 없습니다</b><span>${form.teacherId ? "자동 배정을 고르거나 다른 강사를 골라 보세요." : "다른 악기나 장소를 고르거나, 강사 시간표가 등록된 뒤 다시 확인해 주세요."}</span></div>`; summary(); return; }
+  setNoSlot(!form.slots.length && !avail.size);
+  if (noSlot) { $("#slotHint").textContent = ""; box.innerHTML = askHTML(); bindAsk(); summary(); return; }
   box.innerHTML = grid((k) => {
     if (form.slots.includes(k)) return `<button type="button" class="cell sel" data-k="${k}" aria-pressed="true" aria-label="${slotLabel(k)} 선택됨 (다시 누르면 해제)">선택</button>`;
     const n = avail.get(k);
@@ -408,6 +434,7 @@ function summary() {
   $("#sumL").textContent = form.trial ? "체험비" : qq.lbl; $("#sumA").textContent = form.trial ? "실비" : won(qq.a);
   $("#sumS").textContent = form.trial ? "금액은 배정 후 안내 · 정규 등록 시 수업료에서 차감" : `회당 ${won(qq.per)}${qq.disc ? ` · ${pct(qq.disc)} 할인` : ""}${qq.sur ? ` · 대면 추가 ${won(qq.sur)}` : ""}`;
   $("#go").disabled = !full || needVenue() || needVisit();
+  if ($("#askTxt")) $("#askTxt").textContent = askText();
   drawTodo();
 }
 function saveDraft() { const { consent, gConsent, ...rest } = form; store.set("mcl.draft", rest); }
@@ -418,6 +445,7 @@ function bindApply() {
     if (t.name === "classId") { form.classId = t.value; $("#x-guardianName").hidden = !minor(form.classId); $("#x-gConsent").hidden = form.classId !== "kid"; $("#payFor").textContent = cls(form.classId).name + " 기준"; payOpts(); }
     else if (t.name === "instrument") { form.instrument = t.value; form.slots = []; loadTeachers(); }
     else if (t.id === "level") form.level = t.value;
+    else if (t.name === "wish") form.wish = WISH.filter((w) => (w === t.value ? t.checked : form.wish.includes(w)));
     else if (t.name === "payType") { form.payType = t.value; form.slots = []; fixMode(); payOpts(); modeOpts(); loadTeachers(); }
     else if (t.name === "planId") { form.planId = t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
     else if (t.name === "offline") { form.offline = +t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
@@ -434,7 +462,7 @@ function bindApply() {
   f.addEventListener("input", (e) => { const t = e.target; if (["studentName", "guardianName", "phone", "complex", "dong", "note"].includes(t.id)) { form[t.id] = t.value; setE(t.id, ""); saveDraft(); drawTodo(); } });
   f.addEventListener("submit", submit);
   // 진짜 신청 버튼이 화면에 보이면 하단 바는 숨긴다(버튼 두 개가 겹쳐 보이지 않게)
-  new IntersectionObserver(([x]) => $("#mbar")?.classList.toggle("off", x.isIntersecting)).observe($("#go"));
+  barWatch.disconnect(); seen.clear(); barWatch.observe($("#go")); if ($("#askGo")) barWatch.observe($("#askGo"));
 }
 function setE(k, m) { const e = $("#e-" + k); if (e) e.textContent = m; const x = $("#x-" + k); if (x) x.classList.toggle("bad", !!m); }
 async function submit(e) {
