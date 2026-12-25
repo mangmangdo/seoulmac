@@ -818,6 +818,10 @@ const tf = { inst: "", region: "" };
 const hue = (t) => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 const ava = (name, big, photo) => photo && /^(https:\/\/|img\/)/.test(photo) ? `<img class="ava${big ? " big" : ""}" src="${esc(photo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:this.className,textContent:'${esc(String(name).slice(0, 1))}'}))">`
   : `<span class="ava${big ? " big" : ""}" style="--h:${hue(name)}" aria-hidden="true">${esc(String(name).replace(/\s*\(데모\)/, "").slice(0, 1))}</span>`;
+/* 평점은 수강생 후기가 아니라 관리자가 넣는 배정용 숫자이고, 랭킹도 그 숫자로 계산한다.
+   실제 후기를 받기 전까지 손님 화면(강사 찾기·프로필)에는 평점·랭킹·수강생 수를 보이지 않는다. 후기 평점이 생기면 true로 바꾼다. */
+const RATING_FROM_REVIEWS = false;
+const rated = (t) => RATING_FROM_REVIEWS ? `${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>` : "";
 const stars = (r) => `<span class="star num">★ ${Number(r).toFixed(1)}</span>`;
 /* 이력 형식: [학력]·[수상]처럼 대괄호 제목으로 구분, 항목은 줄마다 · 로 시작. [추천사]는 인용문으로 표시 */
 function parseBio(b) {
@@ -860,7 +864,7 @@ async function vTeachers() {
     const minP = Math.min(...(catalog?.classes || [{ unit_price: 0 }]).map((c) => c.unit_price));
     $("#tList").innerHTML = L.length ? `<div class="tgrid">${L.map((t) => `<a class="tcard" href="#t/${esc(t.id)}">
         <div class="ch">${ava(t.name, false, t.photo_url)}<div><h3>${esc(t.name)}</h3><span class="note">${(t.instruments || []).map(esc).join(" · ")}</span></div></div>
-        <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span></div>
+        ${rated(t) && `<div class="ch">${rated(t)}</div>`}
         <div class="hls">${hlChips(t.intro, 3)}</div>
         ${(() => { const n = parseBio(t.bio).secs.find((x) => x.title === "현재"); return n && n.items[0] ? `<p class="tintro">현재 ${esc(n.items[0])}</p>` : ""; })()}
         <div class="ch">${(t.regions || []).length ? `<span class="pill t-info">방문 ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">방문 권역 준비 중</span>`}
@@ -880,13 +884,16 @@ async function vTProfile() {
   try { [t] = await Promise.all([rpc("api_teacher_public", { p_teacher: id }), catalog ? null : rpc("api_catalog").then((c) => (catalog = c))]); }
   catch (e) { $("#app").innerHTML = `<div class="banner bad">${esc(msgOf(e))}</div>`; return; }
   if (!t) { $("#app").innerHTML = `<div class="empty"><b>강사를 찾을 수 없습니다</b><a class="btn g sm" href="#teachers">강사 목록으로</a></div>`; return; }
+  // 시간표와 방문 권역이 모두 있어야 이 선생님을 지정해 신청할 수 있다. 하나라도 없으면 악기만 골라 신청으로 보낸다
+  const bookable = !!t.free_slots && (t.regions || []).length > 0, inst = (t.instruments || [])[0] || "";
   const free = new Set(t.free || []), half = new Set(t.half || []), sur = Number(catalog.offline_surcharge) || 0, p4 = plan("p4");
   $("#app").innerHTML = `<p><a href="#teachers" class="note">← 강사 목록</a></p>
   <section class="profile">${ava(t.name, true, t.photo_url)}<div><small class="note">${(t.instruments || []).map(esc).join(" · ")}</small><h1>${esc(t.name)}</h1>
-    <div class="ch">${stars(t.rating)}<span class="note">랭킹 ${t.rank}위 · 수강생 ${t.students}명</span>${(t.regions || []).length ? `<span class="pill t-info">방문 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">방문 권역 준비 중</span>`}
+    <div class="ch">${rated(t)}${(t.regions || []).length ? `<span class="pill t-info">방문 가능: ${esc(t.regions.join(", "))}</span>` : `<span class="pill t-mu">방문 권역 준비 중</span>`}
     ${bonusText(t.bonus_codes) ? `<span class="pill t-ac">보너스 Zoom 매주 ${esc(bonusText(t.bonus_codes, t.bonus_minutes))}</span>` : ""}</div>
     <div class="hls">${hlChips(t.intro)}</div>
-    <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : !t.free_slots ? `<span class="pill t-mu">레슨 시간표 준비 중</span>` : `<button class="btn p" type="button" id="pick">이 강사로 수강 신청</button>`}<a class="btn g" href="#concerts">정기 연주회 보기</a></div></div></section>
+    <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : `<button class="btn p" type="button" id="pick">${bookable ? "이 선생님으로" : esc(inst)} 체험 수업 신청</button>`}<a class="btn g" href="#concerts">정기 연주회 보기</a></div>
+    ${t.full ? "" : `<p class="note">체험비는 실비이며, 정규 등록하면 수업료에서 차감합니다.</p>`}</div></section>
   ${t.bio ? `<div class="sec"><h2>프로필</h2></div><div class="biobox">${bioHTML(t.bio)}</div>` : ""}
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
     <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">월 ${p4.monthly_count}회</th></tr></thead><tbody>
@@ -894,14 +901,19 @@ async function vTProfile() {
     <p class="note">방문 레슨 기준이며 출장비가 포함된 금액입니다. 첫 레슨은 체험레슨(실비, 정규 등록 시 차감)이고, 수강생은 선생님의 보너스 Zoom에 무료로 참여할 수 있습니다.</p></div>
    <div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
     ${free.size || half.size ? grid((k) => `<div class="cell ${free.has(k) ? "open" : half.has(k) ? "half" : ""}">${free.has(k) ? "가능" : half.has(k) ? "격주만" : ""}</div>`, "pgv")
-      : `<div class="gempty"><b>지금은 빈 시간이 없습니다</b><span>대기 문의는 운영팀으로 연락해 주세요.</span></div>`}
-    <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 30%,transparent)"></i>매주 가능</span><span><i style="background:var(--ink)"></i>격주만 가능</span></div></div></div>`;
+      : `<div class="gempty"><b>레슨 시간표를 준비하고 있습니다</b><span>선생님이 가능한 시간을 올리면 이곳에 표시됩니다.</span></div>`}
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 30%,transparent)"></i>매주 가능</span><span><i style="background:var(--ink)"></i>격주만 가능</span></div></div></div>
+  ${t.full ? "" : `<div class="mbar off" id="pbar"><span><b>${esc(t.name)}</b>${(t.instruments || []).map(esc).join(" · ")}</span><button class="btn p" type="button" id="pbarB">체험 수업 신청</button></div>`}`;
   const b = $("#pick");
-  if (b) b.onclick = () => {
-    if (!(t.instruments || []).includes(form.instrument)) form.instrument = t.instruments[0];
-    if (!(t.regions || []).length) form.offline = 0;
-    form.teacherId = t.id; form.slots = []; saveDraft(); toast(`${t.name.replace(/\s*\(데모\)/, "")} 선생님으로 신청을 시작합니다`); location.hash = "apply";
+  if (!b) return;
+  const start = () => {
+    if (!(t.instruments || []).includes(form.instrument)) form.instrument = inst;
+    form.teacherId = bookable ? t.id : ""; form.slots = []; form.trial = true; picked = true; saveDraft();
+    if (bookable) toast(`${t.name.replace(/\s*\(데모\)/, "")} 선생님으로 신청을 시작합니다`);
+    location.hash = "apply";
   };
+  b.onclick = $("#pbarB").onclick = start;
+  new IntersectionObserver(([x]) => $("#pbar")?.classList.toggle("off", x.isIntersecting)).observe(b);
 }
 
 /* ---------------- 정기 연주회 ---------------- */
