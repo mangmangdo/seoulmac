@@ -228,34 +228,35 @@ function grid(cellFn, id) {
 /* ---------------- 수강 신청 ---------------- */
 function vApply() {
   if (!catalog) { $("#app").innerHTML = `<p class="note">불러오는 중…</p>`; return; }
-  if (!catalog.instruments.includes(form.instrument)) form.instrument = catalog.instruments[0];
+  if (!catalog.instruments.includes(form.instrument)) form.instrument = catalog.instruments.find(staffed) || catalog.instruments[0];
   srv13 = catalog.online_ratio != null; noSlot = false;
+  const anyOpen = catalog.instruments.some(bookableNow);
   const c = cls(form.classId);
   $("#app").innerHTML = `
   <section class="hero"><small>아파트너 입주민 전용</small><h1>음대 교수진이 우리 집으로 찾아갑니다</h1>
-   <p>예원·예고·해외 음대 출신 선생님의 1:1 방문 레슨입니다. 수강생은 매주 정해진 시간에 열리는 선생님의 <b>보너스 Zoom</b>에도 무료로 들어올 수 있어요. 선생님을 직접 고르거나, 시간만 고르면 자동 배정됩니다.</p></section>
+   <p>예원·예고·해외 음대 출신 선생님의 1:1 방문 레슨입니다. 수강생은 매주 정해진 시간에 열리는 선생님의 <b>보너스 Zoom</b>에도 무료로 들어올 수 있어요. ${anyOpen ? "선생님을 직접 고르거나, 시간만 고르면 자동 배정됩니다." : "악기와 희망 시간을 보내 주시면 선생님 일정을 확인해 답장드립니다."}</p></section>
   <form class="apply${form.trial ? " is-trial" : ""}" id="f" novalidate>
   <div class="steps">
-   <section class="step"><div class="sh"><span class="n">1</span><h2>반 선택</h2><small>정규 수업 회당 단가</small></div>
+   <section class="step"><div class="sh"><span class="n"></span><h2>반 선택</h2><small>정규 수업 회당 단가</small></div>
     <div class="opts">${catalog.classes.map((k) => `<label class="opt"><input type="radio" name="classId" value="${esc(k.id)}" ${form.classId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>${esc(k.target)}</span><em class="num">${k.minutes}분 · ${won(k.unit_price)}</em></label>`).join("")}</div></section>
-   <section class="step"><div class="sh"><span class="n">2</span><h2>악기와 수준</h2></div><div class="stack">
-    <div class="chips">${catalog.instruments.map((i) => `<label class="chip"><input type="radio" name="instrument" value="${esc(i)}" ${form.instrument === i ? "checked" : ""}>${esc(i)}</label>`).join("")}</div>
+   <section class="step"><div class="sh"><span class="n"></span><h2>악기와 수준</h2></div><div class="stack">
+    ${instChips()}
     <label class="field"><span>현재 수준</span><select id="level">${LEVELS.map((l) => `<option ${form.level === l ? "selected" : ""}>${l}</option>`).join("")}</select></label></div></section>
-   <section class="step"><div class="sh"><span class="n">3</span><h2>시작 방법</h2></div>
+   <section class="step appstep"><div class="sh"><span class="n"></span><h2>시작 방법</h2></div>
     <div class="opts"><label class="opt"><input type="radio" name="start" value="trial" ${form.trial ? "checked" : ""}><b>체험 수업부터</b><span>1회 받아 보고 정규 등록을 결정합니다</span></label><label class="opt"><input type="radio" name="start" value="regular" ${form.trial ? "" : "checked"}><b>바로 정규 등록</b><span>수업 방식을 지금 고릅니다</span></label></div>
     <p class="note trialonly" style="margin-top:12px">체험비는 실비이며 배정 후 안내드립니다. 정규 등록하면 수업료에서 차감합니다.</p>
     <details class="pay" id="payBox" ${form.trial ? "" : "open"}><summary><span class="trialonly">희망하는 정규 수업 방식 (지금 정하지 않아도 됩니다)</span><span class="regonly">정규 수업 방식</span></summary>
     <p class="note" id="payFor">${esc(c.name)} 기준</p>
     <div class="seg"><label><input type="radio" name="payType" value="plan" ${form.payType === "plan" ? "checked" : ""}>월정액</label><label><input type="radio" name="payType" value="coupon" ${form.payType === "coupon" ? "checked" : ""}>쿠폰(회차권)</label></div>
     <div id="payOpts"></div></details></section>
-   <section class="step"><div class="sh"><span class="n">4</span><h2>방문 지역</h2><small id="modeHint">선생님이 댁으로 방문합니다</small></div>
+   <section class="step appstep"><div class="sh"><span class="n"></span><h2>방문 지역</h2><small id="modeHint">선생님이 댁으로 방문합니다</small></div>
     <div id="modeBox"></div></section>
-   <section class="step"><div class="sh"><span class="n">5</span><h2>강사 선택</h2><small>직접 고르거나 자동 배정</small></div>
+   <section class="step appstep"><div class="sh"><span class="n"></span><h2>강사 선택</h2><small>직접 고르거나 자동 배정</small></div>
     <div id="teacherBox"><p class="note">강사 목록을 불러오는 중…</p></div></section>
-   <section class="step"><div class="sh"><span class="n">6</span><h2>레슨 시간 선택</h2><small id="slotHint"></small></div>
+   <section class="step"><div class="sh"><span class="n"></span><h2 id="slotT">레슨 시간 선택</h2><small id="slotHint"></small></div>
     <div id="slotGrid"><p class="note">빈 시간을 불러오는 중…</p></div>
     <div class="legend"><span><i style="background:color-mix(in srgb,var(--ac) 16%,transparent)"></i>예약 가능 (숫자 = 가능 강사 수)</span><span><i style="background:var(--ac)"></i>선택함</span></div></section>
-   <section class="step sureonly"><div class="sh"><span class="n">7</span><h2>신청자 정보</h2></div><div class="stack">
+   <section class="step sureonly"><div class="sh"><span class="n"></span><h2>신청자 정보</h2></div><div class="stack">
     <div class="g2"><label class="field" id="x-studentName"><span>수강생 이름</span><input type="text" id="studentName" autocomplete="off" placeholder="예: 김하준" value="${esc(form.studentName)}"><span class="err" id="e-studentName"></span></label>
      <label class="field" id="x-guardianName" ${minor(form.classId) ? "" : "hidden"}><span>보호자 이름</span><input type="text" id="guardianName" autocomplete="off" placeholder="예: 김민정" value="${esc(form.guardianName)}"><span class="err" id="e-guardianName"></span></label></div>
     <div class="g2"><label class="field" id="x-phone"><span>연락처</span><input type="tel" id="phone" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" value="${esc(form.phone)}"><span class="err" id="e-phone"></span></label>
@@ -282,7 +283,7 @@ let picked = false; // 반·악기는 기본값이 있어서, 손님이 한 번 
 function todo() {
   const T = [], full = form.slots.length === slotInfo.n_slots && slotInfo.best;
   if (!picked) T.push(["악기와 수준", "#level"]);
-  if (needVisit() || needVenue() || !form.complex.trim()) T.push(["방문 지역", "#modeBox"]);
+  if (!askOnly() && (needVisit() || needVenue() || !form.complex.trim())) T.push(["방문 지역", "#modeBox"]);
   if (noSlot) return [...T, ["희망 시간 문의", "#ask"]]; // 이름·연락처·동의는 앱으로 신청할 때만 받는다
   if (!full) T.push(["레슨 시간", "#slotGrid"]);
   if (!form.studentName.trim() || !form.phone.trim() || (minor(form.classId) && !form.guardianName.trim())) T.push(["신청자 정보", "#x-studentName"]);
@@ -293,7 +294,7 @@ function drawTodo() {
   if (!$("#todo")) return;
   const T = todo();
   $("#todo").textContent = T.length ? `남은 단계: ${T.map((t) => t[0]).join(" → ")}` : "";
-  $("#mbarT").innerHTML = `<b>${form.trial ? "체험 수업 신청" : "정규 등록"}</b>${T.length ? `남은 단계 ${T.length}개` : "입력을 모두 마쳤습니다"}`;
+  $("#mbarT").innerHTML = `<b>${form.trial || askOnly() ? "체험 수업 신청" : "정규 등록"}</b>${T.length ? `남은 단계 ${T.length}개` : "입력을 모두 마쳤습니다"}`;
   $("#mbarB").textContent = T.length ? `다음: ${T[0][0]}` : session ? "신청하기" : "로그인하고 신청";
   $("#mbarB").onclick = () => {
     if (!T.length) return $("#f").requestSubmit();
@@ -331,6 +332,13 @@ let tReq = 0, legacy = false;
 const missingFn = (e) => /Could not find the function|function .* does not exist|HTTP_404/.test(String(e && e.code));
 async function loadTeachers() {
   const my = ++tReq, box = $("#teacherBox");
+  const ask = askOnly();
+  $("#f").classList.toggle("ask-only", ask); $("#slotT").textContent = ask ? "희망 시간 보내기" : "레슨 시간 선택";
+  if (ask) $("#modeBox").innerHTML = ""; else if (!$("#modeBox").innerHTML) modeOpts(); // 단지명 칸은 한 곳에만 둔다
+  if (ask) { // 진행 중이던 시간 조회 결과가 뒤늦게 덮어쓰지 않게 slotReq도 올린다
+    slotReq++; teacherOpts = []; form.teacherId = ""; form.slots = [];
+    slotInfo = { ...slotInfo, slots: [], best: null }; drawSlots(); return;
+  }
   if (srv13 && !legacy) {
     if (needVisit()) { teacherOpts = []; box.innerHTML = `<p class="note">권역과 단지명을 입력하면 방문 가능한 선생님이 표시됩니다.</p>`; form.slots = []; return loadSlots(); }
     try {
@@ -368,20 +376,38 @@ function payOpts() {
     ? catalog.plans.map((p) => `<label class="opt"><input type="radio" name="planId" value="${esc(p.id)}" ${form.planId === p.id ? "checked" : ""}><span class="tempo">${esc(p.tempo || "")}</span><b>${esc(p.name)}</b><span>월 ${p.monthly_count}회${disc(p) ? ` · ${pct(disc(p))} 할인` : ""}</span><em class="num">월 ${won(c.unit_price * p.monthly_count * (1 - disc(p)))}</em></label>`).join("")
     : catalog.coupons.map((k) => `<label class="opt"><input type="radio" name="couponId" value="${esc(k.id)}" ${form.couponId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>유효 ${k.valid_days}일${disc(k) ? ` · ${pct(disc(k))} 할인` : ""}</span><em class="num">${won(c.unit_price * k.lesson_count * (1 - disc(k)))}</em></label>`).join("")) + `</div>`;
 }
+/* 앱에서 신청을 끝낼 수 있는 악기인지: 선생님이 있고, 방문 권역과 빈 시간이 모두 등록돼 있어야 한다.
+   끝낼 수 없는 악기는 권역·단지·이름을 다 적게 한 뒤 막지 않고, 악기를 고르자마자 희망 시간 문의로 보낸다.
+   관리자 화면에서 권역과 시간표를 등록하면 원래 신청 단계가 저절로 다시 열린다. roster를 못 불러오면(null) 원래 단계를 쓴다 */
+let roster = null;
+const teachersOf = (i) => (roster || []).filter((t) => (t.instruments || []).includes(i));
+const staffed = (i) => !roster || teachersOf(i).length > 0;
+const bookableNow = (i) => !roster || teachersOf(i).some((t) => !t.full && t.free_slots > 0 && (t.regions || []).length);
+const askOnly = () => srv13 && !bookableNow(form.instrument);
+function instChips() {
+  const chip = (i) => `<label class="chip"><input type="radio" name="instrument" value="${esc(i)}" ${form.instrument === i ? "checked" : ""}>${esc(i)}</label>`;
+  const on = catalog.instruments.filter(staffed), off = catalog.instruments.filter((i) => !staffed(i));
+  return `<div class="chips">${on.map(chip).join("")}</div>${off.length ? `<div class="field"><span>아직 선생님이 없는 악기 (문의만 받습니다)</span><div class="chips later">${off.map(chip).join("")}</div></div>` : ""}`;
+}
 let slotReq = 0;
 let noSlot = false; // 고른 악기·지역에 열린 시간이 하나도 없는 상태
 const setNoSlot = (v) => { noSlot = v; $("#f")?.classList.toggle("no-slot", v); };
 const IG = "https://www.instagram.com/seoul.mac/", WISH = ["평일 낮", "평일 저녁", "주말"];
 /* 이름·연락처·동호수는 넣지 않는다(답장은 인스타그램 메시지로 받으므로 필요 없음) */
-const askText = () => [`[MAC Seoul ${form.trial ? "체험 수업" : "정규 수업"} 문의]`, `반: ${cls(form.classId).name}`, `악기: ${form.instrument} · ${form.level}`,
-  `지역: ${[regionOf(form.regionId)?.name.replace(/\s*\(예시\)/, ""), form.complex.trim()].filter(Boolean).join(" · ") || "미정"}`, `희망 시간: ${form.wish.length ? form.wish.join(", ") : "상의"}`].join("\n");
+const askText = () => [`[MAC Seoul ${form.trial || askOnly() ? "체험 수업" : "정규 수업"} 문의]`, `반: ${cls(form.classId).name}`, `악기: ${form.instrument} · ${form.level}`,
+  `지역: ${[askOnly() ? "" : regionOf(form.regionId)?.name.replace(/\s*\(예시\)/, ""), form.complex.trim()].filter(Boolean).join(" · ") || "미정"}`, `희망 시간: ${form.wish.length ? form.wish.join(", ") : "상의"}`].join("\n");
 function askHTML() {
-  return `<div class="ask" id="ask"><b>${form.teacherId ? "선택한 선생님은" : `이 지역의 ${esc(form.instrument)} 수업은`} 지금 앱에 열린 시간이 없습니다</b>
-    <p>희망 시간을 골라 아래 내용을 인스타그램 메시지로 보내 주시면, 가능한 선생님과 시간을 확인해 답장드립니다.</p>
+  const ask = askOnly(), has = staffed(form.instrument);
+  const title = !ask ? `${form.teacherId ? "선택한 선생님은" : `이 지역의 ${esc(form.instrument)} 수업은`} 지금 앱에 열린 시간이 없습니다`
+    : has ? `${esc(form.instrument)} 체험 수업은 메시지로 신청받습니다` : `${esc(form.instrument)} 선생님은 아직 없습니다`;
+  return `<div class="ask" id="ask"><b>${title}</b>
+    <p>${ask && !has ? "아래 내용을 인스타그램 메시지로 보내 주시면, 수업이 가능한지 확인해 답장드립니다." : "희망 시간을 골라 아래 내용을 인스타그램 메시지로 보내 주시면, 가능한 선생님과 시간을 확인해 답장드립니다."}</p>
+    ${ask ? `<label class="field"><span>사는 곳 (선택)</span><input type="text" id="complex" placeholder="예: ○○동 ○○아파트" value="${esc(form.complex)}"></label>` : ""}
     <div class="chips" role="group" aria-label="희망 시간">${WISH.map((w) => `<label class="chip"><input type="checkbox" name="wish" value="${w}" ${form.wish.includes(w) ? "checked" : ""}>${w}</label>`).join("")}</div>
     <pre id="askTxt">${esc(askText())}</pre>
     <a class="btn p" id="askGo" href="${IG}" target="_blank" rel="noopener">내용 복사하고 인스타그램 열기</a>
-    <p class="note" id="askMsg" role="status">열린 화면에서 ‘메시지’를 누르고 붙여 넣으면 됩니다. 이름·연락처·동호수는 넣지 않았습니다.</p></div>`;
+    <p class="note" id="askMsg" role="status">열린 화면에서 ‘메시지’를 누르고 붙여 넣으면 됩니다. 이름·연락처·동호수는 넣지 않았습니다.</p>
+    ${ask && has ? `<p class="note">체험비는 실비이며, 정규 등록하면 수업료에서 차감합니다. <a href="#${teachersOf(form.instrument).length === 1 ? "t/" + esc(teachersOf(form.instrument)[0].id) : "teachers"}">${esc(form.instrument)} 선생님 프로필 보기</a></p>` : ""}</div>`;
 }
 function bindAsk() {
   $("#askGo").onclick = () => {
@@ -450,6 +476,7 @@ function bindApply() {
     else if (t.name === "planId") { form.planId = t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
     else if (t.name === "offline") { form.offline = +t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
     else if (t.name === "regionId" && srv13) { form.regionId = t.value; form.slots = []; loadTeachers(); }
+    else if (t.id === "complex" && askOnly()) form.complex = t.value; // 문의 글만 바꾼다(다시 그리면 누르려던 버튼이 사라짐)
     else if (t.id === "complex" && srv13) { form.slots = []; loadTeachers(); }
     else if (t.name === "regionId") { form.regionId = t.value; form.venueId = ""; const V = (catalog.venues || []).filter((v) => v.region_id === t.value); if (V.length === 1) form.venueId = V[0].id; form.slots = []; modeOpts(); loadTeachers(); }
     else if (t.name === "venueId") { form.venueId = t.value; form.slots = []; loadTeachers(); }
@@ -459,7 +486,7 @@ function bindApply() {
     else if (["consent", "gConsent"].includes(t.id)) form[t.id] = t.checked;
     saveDraft(); summary();
   });
-  f.addEventListener("input", (e) => { const t = e.target; if (["studentName", "guardianName", "phone", "complex", "dong", "note"].includes(t.id)) { form[t.id] = t.value; setE(t.id, ""); saveDraft(); drawTodo(); } });
+  f.addEventListener("input", (e) => { const t = e.target; if (["studentName", "guardianName", "phone", "complex", "dong", "note"].includes(t.id)) { form[t.id] = t.value; setE(t.id, ""); saveDraft(); drawTodo(); if ($("#askTxt")) $("#askTxt").textContent = askText(); } });
   f.addEventListener("submit", submit);
   // 진짜 신청 버튼이 화면에 보이면 하단 바는 숨긴다(버튼 두 개가 겹쳐 보이지 않게)
   barWatch.disconnect(); seen.clear(); barWatch.observe($("#go")); if ($("#askGo")) barWatch.observe($("#askGo"));
@@ -1091,7 +1118,7 @@ async function loadMe() { if (!session) { me = { logged_in: false, is_admin: fal
   $("#foot").textContent = /0000-0000/.test(CFG.CONTACT || "") ? "" : (CFG.CONTACT || "");
   captureRedirect();
   if (!CONFIGURED) return render();
-  try { [catalog] = await Promise.all([rpc("api_catalog"), loadMe()]); }
+  try { [catalog, , roster] = await Promise.all([rpc("api_catalog"), loadMe(), rpc("api_teachers_public").catch(() => null)]); if (!Array.isArray(roster)) roster = null; }
   catch (e) { chrome(); $("#app").innerHTML = `<div class="banner bad"><b>서버에 연결하지 못했습니다.</b> config.js의 주소·공개 키와 sql/06_web_api.sql 실행 여부를 확인해 주세요. (${esc(msgOf(e))})</div>`; return; }
   render();
 })();
