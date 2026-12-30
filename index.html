@@ -49,6 +49,12 @@ p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
 .tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
 .tabs .adm{color:var(--gold)}.tabs .adm[aria-current=page]{background:var(--gold);color:var(--bg)}
 .tabs i{flex:none;width:1px;background:var(--line);margin:6px 4px}
+/* 휴대폰: 화면을 따라오는 위쪽 메뉴를 두 줄로(이름·로그인 한 줄, 화면 메뉴 한 줄). 설명 줄은 첫 화면 제목과 같은 말이라 숨긴다 */
+@media(max-width:600px){
+ .top-in{gap:4px 10px;padding-block:6px}.brand{min-height:44px;align-items:center}.brand span{display:none}
+ .acct{min-width:0}.acct span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}.acct .btn{min-height:44px}
+ .tabs a{min-height:44px}main{padding-top:18px}.hero{margin-bottom:16px}
+}
 main{max-width:1240px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px))}
 footer{max-width:1240px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));color:var(--ink3);font-size:13px;border-top:1px solid var(--line)}
 .hero{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
@@ -117,7 +123,7 @@ textarea{min-height:76px;resize:vertical}
 @media(max-width:940px){
  .mbar{position:fixed;inset:auto 0 0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
  .mbar.off{display:none}.mbar span{font-size:13px;color:var(--ink3);line-height:1.4}.mbar b{display:block;font-size:14px;color:var(--ink)}
- html:has(.mbar){scroll-padding-bottom:90px}.step{scroll-margin-top:190px}
+ html:has(.mbar){scroll-padding-bottom:90px}.step{scroll-margin-top:120px}
 }
 
 .gwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
@@ -225,6 +231,6 @@ td.num,td .num{white-space:nowrap}
 <footer id="foot"></footer>
 <div class="toast" id="toast" hidden role="status"></div>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
