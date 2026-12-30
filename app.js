@@ -242,11 +242,12 @@ function vApply() {
   const c = cls(form.classId);
   $("#app").innerHTML = `
   <section class="hero"><small>아파트너 입주민 전용</small><h1>음대 교수진이 우리 집으로 찾아갑니다</h1>
-   <p>예원·예고·해외 음대 출신 선생님의 1:1 방문 레슨입니다. 수강생은 매주 정해진 시간에 열리는 선생님의 <b>보너스 Zoom</b>에도 무료로 들어올 수 있어요. ${anyOpen ? "선생님을 직접 고르거나, 시간만 고르면 자동 배정됩니다." : "악기와 희망 시간을 보내 주시면 선생님 일정을 확인해 답장드립니다."}</p></section>
+   <p>예원·예고·해외 음대 출신 선생님의 1:1 방문 레슨입니다. ${anyOpen ? "선생님을 직접 고르거나, 시간만 고르면 자동 배정됩니다." : "악기와 희망 시간을 보내 주시면 선생님 일정을 확인해 답장드립니다."}</p></section>
   <form class="apply${form.trial ? " is-trial" : ""}" id="f" novalidate>
   <div class="steps">
    <section class="step"><div class="sh"><span class="n"></span><h2>반 선택</h2><small>정규 수업 회당 단가</small></div>
-    <div class="opts">${catalog.classes.map((k) => `<label class="opt"><input type="radio" name="classId" value="${esc(k.id)}" ${form.classId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>${esc(k.target)}</span><em class="num">${k.minutes}분 · ${won(k.unit_price)}</em></label>`).join("")}</div></section>
+    <div class="opts">${catalog.classes.map((k) => `<label class="opt"><input type="radio" name="classId" value="${esc(k.id)}" ${form.classId === k.id ? "checked" : ""}><b>${esc(k.name)}</b><span>${esc(k.target)}</span><em class="num">${k.minutes}분 · ${won(k.unit_price)}</em></label>`).join("")}</div>
+    <p class="note" style="margin-top:12px">수강생은 매주 정해진 시간에 열리는 선생님의 <b>보너스 Zoom</b>에도 무료로 들어올 수 있어요.</p></section>
    <section class="step"><div class="sh"><span class="n"></span><h2>악기와 수준</h2></div><div class="stack">
     ${instChips()}
     <label class="field"><span>현재 수준</span><select id="level">${LEVELS.map((l) => `<option ${form.level === l ? "selected" : ""}>${l}</option>`).join("")}</select></label></div></section>
