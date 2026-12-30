@@ -135,7 +135,9 @@ a.fc:hover{border-color:var(--gold)}
 .tuition{max-width:760px;margin:0;background:var(--card);border:1px solid var(--rule);padding:clamp(24px,4vw,44px);position:relative}
 
 .tr{display:flex;align-items:baseline;gap:12px;padding:16px 0;border-bottom:1px solid var(--rule)}
-.tr:last-of-type{border-bottom:0}
+a.tr{text-decoration:none}a.tr:last-of-type{border-bottom:0}
+.tr .go{display:inline-block;margin-top:6px;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--crimson);text-decoration:underline;text-underline-offset:4px}
+a.tr:hover .nm{color:var(--crimson)}a.tr:focus-visible{outline:2px solid var(--crimson);outline-offset:4px}
 .tr .nm{font-size:19px;font-weight:600;white-space:nowrap}
 .tr .nm small{display:block;font-family:var(--sans);font-size:13px;font-weight:400;color:var(--ink3)}
 .tr .ld{flex:1;border-bottom:1px dotted var(--ink3);transform:translateY(-6px);min-width:16px}
@@ -355,10 +357,10 @@ footer .en{font-size:15px;color:var(--ink2)}
 <section class="blk alt" id="tuition"><div class="wrap">
   <div class="sh"><h2>수업료</h2><p>회당 수업료이며, 방문 출장비가 포함되어 있습니다.</p></div>
   <div class="tuition">
-    <div class="tr"><span class="nm">아동 과정<small>40분 · 유아~초등</small></span><span class="ld"></span><span class="pr"><b>₩70,000</b><small>월 4회 기준 280,000원</small></span></div>
-    <div class="tr"><span class="nm">청소년 과정<small>50분 · 중·고등</small></span><span class="ld"></span><span class="pr"><b>₩85,000</b><small>월 4회 기준 340,000원</small></span></div>
-    <div class="tr"><span class="nm">성인 과정<small>50분 · 입문~중급</small></span><span class="ld"></span><span class="pr"><b>₩90,000</b><small>월 4회 기준 360,000원</small></span></div>
-    <div class="tr"><span class="nm">입시·심화 과정<small>60분 · 예중·예고·음대 준비</small></span><span class="ld"></span><span class="pr"><b>₩130,000</b><small>월 4회 기준 520,000원</small></span></div>
+    <a class="tr" href="../?c=kid#apply"><span class="nm">아동 과정<small>40분 · 유아~초등</small><span class="go">체험 신청</span></span><span class="ld"></span><span class="pr"><b>₩70,000</b><small>월 4회 기준 280,000원</small></span></a>
+    <a class="tr" href="../?c=teen#apply"><span class="nm">청소년 과정<small>50분 · 중·고등</small><span class="go">체험 신청</span></span><span class="ld"></span><span class="pr"><b>₩85,000</b><small>월 4회 기준 340,000원</small></span></a>
+    <a class="tr" href="../?c=adult#apply"><span class="nm">성인 과정<small>50분 · 입문~중급</small><span class="go">체험 신청</span></span><span class="ld"></span><span class="pr"><b>₩90,000</b><small>월 4회 기준 360,000원</small></span></a>
+    <a class="tr" href="../?c=adv#apply"><span class="nm">입시·심화 과정<small>60분 · 예중·예고·음대 준비</small><span class="go">체험 신청</span></span><span class="ld"></span><span class="pr"><b>₩130,000</b><small>월 4회 기준 520,000원</small></span></a>
     <p class="tfoot">수업료에는 방문 출장비가 포함되어 있습니다. 체험 수업은 실비이며 정규 등록 시 수업료에서 차감합니다. 24시간 전에 취소하면 보강해 드립니다. 보너스 Zoom 연습실은 따로 비용이 없습니다.</p>
   </div>
   <div class="ask"><p><b>등록은 체험 수업 뒤에 정하세요.</b>앱에서 악기를 고르면 지금 신청할 수 있는지 바로 알 수 있습니다.</p><a class="btn p" href="../#apply">체험 수업 신청</a></div>
