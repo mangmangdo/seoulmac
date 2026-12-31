@@ -126,7 +126,7 @@ let lastDone = null, myApps = null, adminApps = null, filter = "all", q = "";
 let schedT = "", teachersCache = [];
 const form = Object.assign({ classId: "", instrument: "", level: LEVELS[0], payType: "plan", planId: "p4", couponId: "c4", slots: [],
   studentName: "", guardianName: "", phone: "", complex: "", dong: "", note: "", trial: true, consent: false, gConsent: false,
-  offline: 0, regionId: "", venueId: "", teacherId: "", mode: "visit", wish: [] }, store.get("mcl.draft") || {});
+  offline: 0, regionId: "", venueId: "", teacherId: "", mode: "visit", wish: [], askT: "", askSlots: [] }, store.get("mcl.draft") || {});
 form.offline = 0; form.mode = "visit";
 { // 새로고침하면 손님이 바꾼 반이 덮이지 않게, 주소의 ?c=는 한 번 읽고 지운다
   const u = new URL(location.href), c = u.searchParams.get("c");
@@ -402,9 +402,25 @@ let slotReq = 0;
 let noSlot = false; // 고른 악기·지역에 열린 시간이 하나도 없는 상태
 const setNoSlot = (v) => { noSlot = v; $("#f")?.classList.toggle("no-slot", v); };
 const IG = "https://www.instagram.com/seoul.mac/", WISH = ["평일 낮", "평일 저녁", "주말"];
+/* 문의로 신청받는 동안에도 손님이 고른 선생님과 그 선생님이 올려 둔 빈 시간을 문의 글에 그대로 옮긴다.
+   askT = 프로필에서 고른 선생님. 고르지 않았어도 그 악기 선생님이 한 명뿐이면 그 선생님의 시간을 보여 준다 */
+const openTimes = {}; // 선생님 id → 매주 빈 시간 코드. api_teacher_public에서 한 번만 읽는다
+const askTeacher = () => { const L = askOnly() ? teachersOf(form.instrument) : []; return L.find((t) => t.id === form.askT) || (L.length === 1 ? L[0] : null); };
+async function loadOpenTimes() {
+  const t = askTeacher();
+  if (!t || !t.free_slots || t.full || openTimes[t.id]) return;
+  try { openTimes[t.id] = ((await rpc("api_teacher_public", { p_teacher: t.id }))?.free || []).slice().sort((a, b) => a - b); } catch { return; } // 못 읽으면 요일대만 고르게 둔다
+  const box = $("#askTimes"); if (box && askTeacher()?.id === t.id) { box.innerHTML = timesHTML(); summary(); }
+}
+function timesHTML() {
+  const t = askTeacher(), F = (t && openTimes[t.id]) || [];
+  form.askSlots = t && !openTimes[t.id] ? form.askSlots : form.askSlots.filter((k) => F.includes(k)); // 그사이 찬 시간은 뺀다
+  return F.length ? `<div class="field"><span>${esc(t.name)} 선생님의 빈 시간</span><div class="chips" role="group" aria-label="${esc(t.name)} 선생님의 빈 시간">${F.map((k) => `<label class="chip"><input type="checkbox" name="askSlot" value="${k}" ${form.askSlots.includes(k) ? "checked" : ""}>${slotLabel(k)}</label>`).join("")}</div></div>` : "";
+}
 /* 이름·연락처·동호수는 넣지 않는다(답장은 인스타그램 메시지로 받으므로 필요 없음) */
 const askText = () => [`[MAC Seoul ${form.trial || askOnly() ? "체험 수업" : "정규 수업"} 문의]`, `반: ${cls(form.classId).name}`, `악기: ${form.instrument} · ${form.level}`,
-  `지역: ${[askOnly() ? "" : regionOf(form.regionId)?.name.replace(/\s*\(예시\)/, ""), form.complex.trim()].filter(Boolean).join(" · ") || "미정"}`, `희망 시간: ${form.wish.length ? form.wish.join(", ") : "상의"}`].join("\n");
+  ...(askTeacher() && (form.askT || form.askSlots.length) ? [`희망 선생님: ${askTeacher().name}`] : []),
+  `지역: ${[askOnly() ? "" : regionOf(form.regionId)?.name.replace(/\s*\(예시\)/, ""), form.complex.trim()].filter(Boolean).join(" · ") || "미정"}`, `희망 시간: ${[...(askOnly() ? form.askSlots.map(slotLabel) : []), ...form.wish].join(", ") || "상의"}`].join("\n");
 function askHTML() {
   const ask = askOnly(), has = staffed(form.instrument);
   const title = !ask ? `${form.teacherId ? "선택한 선생님은" : `이 지역의 ${esc(form.instrument)} 수업은`} 지금 앱에 열린 시간이 없습니다`
@@ -412,7 +428,8 @@ function askHTML() {
   return `<div class="ask" id="ask"><b>${title}</b>
     <p>${ask && !has ? "아래 내용을 인스타그램 메시지로 보내 주시면, 수업이 가능한지 확인해 답장드립니다." : "희망 시간을 골라 아래 내용을 인스타그램 메시지로 보내 주시면, 가능한 선생님과 시간을 확인해 답장드립니다."}</p>
     ${ask ? `<label class="field"><span>사는 곳 (선택)</span><input type="text" id="complex" placeholder="예: ○○동 ○○아파트" value="${esc(form.complex)}"></label>` : ""}
-    <div class="chips" role="group" aria-label="희망 시간">${WISH.map((w) => `<label class="chip"><input type="checkbox" name="wish" value="${w}" ${form.wish.includes(w) ? "checked" : ""}>${w}</label>`).join("")}</div>
+    ${ask ? `<div id="askTimes">${timesHTML()}</div>` : ""}
+    <div class="field"><span>${ask && askTeacher()?.free_slots ? "다른 시간도 괜찮다면" : "희망 시간"}</span><div class="chips" role="group" aria-label="희망 시간">${WISH.map((w) => `<label class="chip"><input type="checkbox" name="wish" value="${w}" ${form.wish.includes(w) ? "checked" : ""}>${w}</label>`).join("")}</div></div>
     <pre id="askTxt">${esc(askText())}</pre>
     <a class="btn p" id="askGo" href="${IG}" target="_blank" rel="noopener">내용 복사하고 인스타그램 열기</a>
     <p class="note" id="askMsg" role="status">열린 화면에서 ‘메시지’를 누르고 붙여 넣으면 됩니다. 이름·연락처·동호수는 넣지 않았습니다.</p>
@@ -425,6 +442,7 @@ function bindAsk() {
     navigator.clipboard.writeText(askText()).then(() => { if ($("#askMsg")) $("#askMsg").textContent = "복사했습니다. 인스타그램 @seoul.mac의 ‘메시지’에 붙여 넣어 주세요."; }, fail);
   };
   barWatch.observe($("#askGo"));
+  if (askOnly()) loadOpenTimes();
 }
 async function loadSlots() {
   const my = ++slotReq;
@@ -478,9 +496,10 @@ function bindApply() {
   f.addEventListener("change", (e) => {
     const t = e.target; if (t.name !== "classId") picked = true; // 반만 골랐으면 악기 단계는 아직 안 본 것
     if (t.name === "classId") { form.classId = t.value; $("#x-guardianName").hidden = !minor(form.classId); $("#x-gConsent").hidden = form.classId !== "kid"; $("#payFor").textContent = payFor(); payOpts(); }
-    else if (t.name === "instrument") { form.instrument = t.value; form.slots = []; loadTeachers(); }
+    else if (t.name === "instrument") { form.instrument = t.value; form.slots = []; form.askT = ""; form.askSlots = []; loadTeachers(); }
     else if (t.id === "level") form.level = t.value;
     else if (t.name === "wish") form.wish = WISH.filter((w) => (w === t.value ? t.checked : form.wish.includes(w)));
+    else if (t.name === "askSlot") form.askSlots = t.checked ? [...form.askSlots, +t.value].sort((a, b) => a - b) : form.askSlots.filter((k) => k !== +t.value);
     else if (t.name === "payType") { form.payType = t.value; form.slots = []; fixMode(); payOpts(); modeOpts(); loadTeachers(); }
     else if (t.name === "planId") { form.planId = t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
     else if (t.name === "offline") { form.offline = +t.value; form.slots = []; fixMode(); modeOpts(); loadTeachers(); }
@@ -950,6 +969,8 @@ async function vTProfile() {
   if (!t) { $("#app").innerHTML = `<div class="empty"><b>강사를 찾을 수 없습니다</b><a class="btn g sm" href="#teachers">강사 목록으로</a></div>`; return; }
   // 시간표와 방문 권역이 모두 있어야 이 선생님을 지정해 신청할 수 있다. 하나라도 없으면 악기만 골라 신청으로 보낸다
   const bookable = !!t.free_slots && (t.regions || []).length > 0, inst = (t.instruments || [])[0] || "";
+  openTimes[t.id] = (t.free || []).slice().sort((a, b) => a - b);
+  const byDay = (L, f) => DAYS.map((d, i) => [d, L.filter((k) => Math.floor(k / 100) === i)]).filter((x) => x[1].length).map(([d, ks]) => `<div class="tday"><b>${d}</b><div class="chips">${ks.map(f).join("")}</div></div>`).join("");
   const free = new Set(t.free || []), half = new Set(t.half || []), sur = Number(catalog.offline_surcharge) || 0, p4 = plan("p4");
   $("#app").innerHTML = `<p><a href="#teachers" class="note">← 강사 목록</a></p>
   <section class="profile">${ava(t.name, true, t.photo_url)}<div><small class="note">${(t.instruments || []).map(esc).join(" · ")}</small><h1>${esc(t.name)}</h1>
@@ -958,25 +979,31 @@ async function vTProfile() {
     <div class="hls">${hlChips(t.intro)}</div>
     <div class="ch">${t.full ? `<span class="pill t-warn">정원이 찼습니다</span>` : `<button class="btn p" type="button" id="pick">${bookable ? "이 선생님으로" : esc(inst)} 체험 수업 신청</button>`}<a class="btn g" href="#concerts">정기 연주회 보기</a></div>
     ${t.full ? "" : `<p class="note">체험비는 실비이며, 정규 등록하면 수업료에서 차감합니다.</p>`}</div></section>
+  ${!t.full && free.size ? `<section class="times" aria-labelledby="timesH"><h2 id="timesH">비어 있는 시간</h2><p class="note">누르면 ${esc(t.name)} 선생님과 그 시간이 신청서에 담깁니다. 매주 같은 시간 기준입니다.</p>
+    ${byDay(openTimes[t.id], (k) => `<button type="button" class="chip" data-time="${k}" aria-label="${slotLabel(k)}에 체험 수업 신청">${k % 100}:00</button>`)}</section>` : ""}
   ${t.bio ? `<div class="sec"><h2>프로필</h2></div><div class="biobox">${bioHTML(t.bio)}</div>` : ""}
   <div class="two" style="margin-top:28px"><div><div class="sec"><h2>레슨비</h2><span class="note">${esc(p4.name)} 월 ${p4.monthly_count}회 기준</span></div>
     <div class="scroll"><table><thead><tr><th>반</th><th class="r">회당</th><th class="r">월 ${p4.monthly_count}회</th></tr></thead><tbody>
     ${catalog.classes.map((c) => `<tr><td>${esc(c.name)} · ${c.minutes}분</td><td class="r num">${won(c.unit_price)}</td><td class="r num">${won(c.unit_price * p4.monthly_count * (1 - disc(p4)))}</td></tr>`).join("")}</tbody></table></div>
     <p class="note">방문 레슨 기준이며 출장비가 포함된 금액입니다. 첫 레슨은 체험레슨(실비, 정규 등록 시 차감)이고, 수강생은 선생님의 보너스 Zoom에 무료로 참여할 수 있습니다.</p></div>
-   <div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
+   ${!t.full && free.size && !half.size ? "" : `<div><div class="sec"><h2>레슨 가능 시간</h2><span class="note">이번 주 기준 빈 시간</span></div>
     ${free.size || half.size ? grid((k) => `<div class="cell ${free.has(k) ? "open" : half.has(k) ? "half" : ""}">${free.has(k) ? "가능" : half.has(k) ? "격주만" : ""}</div>`, "pgv")
       : `<div class="gempty"><b>레슨 시간표를 준비하고 있습니다</b><span>선생님이 가능한 시간을 올리면 이곳에 표시됩니다.</span></div>`}
-    <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 30%,transparent)"></i>매주 가능</span><span><i style="background:var(--ink)"></i>격주만 가능</span></div></div></div>
+    <div class="legend"><span><i style="background:color-mix(in srgb,var(--ok) 30%,transparent)"></i>매주 가능</span><span><i style="background:var(--ink)"></i>격주만 가능</span></div></div>`}</div>
   ${t.full ? "" : `<div class="mbar off" id="pbar"><span><b>${esc(t.name)}</b>${(t.instruments || []).map(esc).join(" · ")}</span><button class="btn p" type="button" id="pbarB">체험 수업 신청</button></div>`}`;
   const b = $("#pick");
   if (!b) return;
-  const start = () => {
+  const start = (time) => {
     if (!(t.instruments || []).includes(form.instrument)) form.instrument = inst;
-    form.teacherId = bookable ? t.id : ""; form.slots = []; form.trial = true; picked = true; saveDraft();
+    form.teacherId = bookable ? t.id : ""; form.slots = bookable && time ? [time] : [];
+    if (form.askT !== t.id) form.askSlots = [];
+    form.askT = t.id; if (time && !form.askSlots.includes(time)) form.askSlots = [...form.askSlots, time].sort((a, b) => a - b); form.trial = true; picked = true; saveDraft();
     if (bookable) toast(`${t.name.replace(/\s*\(데모\)/, "")} 선생님으로 신청을 시작합니다`);
+    else toast(`${t.name.replace(/\s*\(데모\)/, "")} 선생님${time ? ` · ${slotLabel(time)}` : ""}을 문의 내용에 담았습니다`);
     location.hash = "apply";
   };
-  b.onclick = $("#pbarB").onclick = start;
+  b.onclick = $("#pbarB").onclick = () => start();
+  document.querySelectorAll("[data-time]").forEach((x) => (x.onclick = () => start(+x.dataset.time)));
   new IntersectionObserver(([x]) => $("#pbar")?.classList.toggle("off", x.isIntersecting)).observe(b);
 }
 
